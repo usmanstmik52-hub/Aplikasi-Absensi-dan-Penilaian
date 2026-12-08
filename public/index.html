@@ -39,7 +39,7 @@ button{font:inherit;height:36px;padding:0 16px;border:0;border-radius:8px;backgr
 /* ===== halaman masuk (login) ===== */
 body.kunci>aside,body.kunci>.wrap{display:none}
 .brand i.has{background:none}.brand i img{width:100%;height:100%;object-fit:contain;border-radius:9px}.brand div{min-width:0}.brand small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
-.usr{margin-top:18px;padding:14px 8px 4px;border-top:1px solid rgba(212,167,58,.25);font-size:12.5px;color:#9d9684}.usr b{display:block;color:#f3d98b;font-size:14px;margin:1px 0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.usr a{display:inline-block;padding:6px 14px;margin:0;border:1px solid rgba(212,167,58,.45);color:#f3d98b}.usr a:hover{background:rgba(212,167,58,.16)}
+.usr{margin-top:18px;padding:14px 8px 4px;border-top:1px solid rgba(212,167,58,.25);font-size:12.5px;color:#9d9684}.usr b{display:block;color:#f3d98b;font-size:14px;margin:1px 0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.usr small{display:block;margin:-6px 0 8px;font-size:11px;color:#9d9684}.usr a{display:inline-block;padding:6px 14px;margin:0;border:1px solid rgba(212,167,58,.45);color:#f3d98b}.usr a:hover{background:rgba(212,167,58,.16)}
 .logo-prev{width:84px;height:84px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 35% 30%,#2a2119,#0d0a08);box-shadow:0 0 0 3px #d4a73a,0 6px 18px rgba(0,0,0,.25)}.logo-prev img{width:78%;height:78%;object-fit:contain}.logo-prev span{font:600 28px Palatino,Georgia,serif;color:#e8c872}
 .kodebox{font:600 21px/1.4 Consolas,"Courier New",monospace;letter-spacing:.08em;text-align:center;padding:14px 10px;margin:0 0 12px;border:1px dashed var(--gold);border-radius:10px;background:var(--soft);color:#4a3300;user-select:all}
 
@@ -96,7 +96,7 @@ const K=['fm','sm','st','sa'],KL={fm:'Formatif',sm:'Sumatif materi',st:'STS',sa:
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 let S=null,CUR='',page='home',ak='',am='',INFO=null;
-let PUB={terdaftar:false,masuk:false,nama:'',logo:'',sekolah:''};
+let PUB={terdaftar:false,masuk:false,nama:'',guru:'',logo:'',sekolah:''};
 let F={uid:rid(),editId:null,jenis:'fm',cps:[],tgl:today(),nilai:{}};
 let AB={tgl:today(),key:'',st:{},dirty:false,exist:false,missing:false,timer:null};
 const M=[['home','Kelas ajar saya','Ringkasan semua kelas dan mapel yang Anda ajar.'],['absen','Absensi siswa','Isi kehadiran saat masuk kelas. Otomatis masuk ke rekap penilaian.'],['catat','Catat penilaian','Catat nilai setiap selesai mengajar. Satu penilaian bisa mencakup beberapa CP.'],['cp','Capaian Pembelajaran','Kelola banyak CP untuk setiap mata pelajaran.'],['rekap','Rekap & deskripsi','Hasil gabungan seluruh penilaian dan kehadiran semester ini.'],['salin','Siap salin ke e-rapor','Nilai, deskripsi, dan ketidakhadiran siap disalin saat pengisian rapor.'],['atur','Data & pengaturan','Kelas, mapel, siswa (impor Excel), bobot, KKM, dan cadangan data.']];
@@ -128,7 +128,7 @@ function calc(aj,sid){const a=A(aj),m=mp(a),L=ent(aj),r={},v=l=>l.nilai[sid],has
  const ks=K.filter(k=>r[k]!=null),tw=ks.reduce((p,k)=>p+S.bobot[k],0);r.fin=ks.length&&tw>0?Math.round(ks.reduce((p,k)=>p+r[k]*S.bobot[k],0)/tw):(ks.length?Math.round(mean(ks.map(k=>r[k]))):null);
  r.all=m.cp.map(c=>({c,avg:mean(L.filter(l=>l.cps.includes(c.id)&&has(l)).map(l=>+v(l)))}));
  r.cps=r.all.filter(x=>x.avg!=null).sort((p,q)=>q.avg-p.avg);r.abs=att(aj,sid);
- const p=[];if(r.cps.length){const hi=r.cps[0],lo=r.cps[r.cps.length-1];if(hi.avg>=S.kkm&&hi.c.ok)p.push(hi.c.ok);if(lo.avg<S.kkm&&lo.c.kurang)p.push(lo.c.kurang)}
+ const p=r.all.map(x=>((x.avg==null||x.avg>=S.kkm?(x.c.ok||x.c.kurang):(x.c.kurang||x.c.ok))||'').replace(/\s+/g,' ').trim()).filter(Boolean).map(t=>/[.!?]$/.test(t)?t:t+'.');
  r.desc=p.join(' ').replace(/\s+/g,' ').trim();return r}
 let SZ='';
 function cpRows(aj,sid){return calc(aj,sid).all.map(x=>({c:x.c,avg:x.avg,ok:x.avg==null?null:x.avg>=S.kkm,text:((x.avg==null||x.avg>=S.kkm?(x.c.ok||x.c.kurang):(x.c.kurang||x.c.ok))||'').replace(/\s+/g,' ').trim()}))}
@@ -204,6 +204,7 @@ salin:()=>{const a=ca();if(!a)return none;return `<div class="card"><div class="
 atur:()=>{if(!S.kelas.find(k=>k.id===ak))ak=S.kelas[0]?.id||'';const f=(i,l,v,t='text')=>`<label>${l}<input id="${i}" type="${t}" ${t==='number'?'step="any" min="0" max="100"':''} value="${e(v)}"></label>`,tot=Object.values(S.bobot).reduce((p,q)=>p+q,0),I=INFO||{};
  return `<div class="card"><h3 style="margin-bottom:6px">Logo &amp; identitas</h3><p class="hint">Logo tampil besar di halaman masuk dan di menu samping. Paling bagus berupa gambar persegi atau bulat (PNG berlatar transparan). Ukurannya disesuaikan otomatis.</p>
  <div class="row" style="align-items:center"><div class="logo-prev">${PUB.logo?`<img src="${e(PUB.logo)}" alt="Logo">`:'<span>PS</span>'}</div><label style="flex:1;min-width:240px">Nama sekolah / instansi (tampil di halaman masuk)<input id="sk" maxlength="80" value="${e(PUB.sekolah)}" placeholder="mis. SMKN 5 Konawe Selatan" onkeydown="if(event.key==='Enter')simpanSekolah()"></label></div>
+ <div class="row"><label style="flex:1;min-width:240px">Nama guru (tampil di menu samping)<input id="gr" maxlength="80" value="${e(PUB.guru)}" placeholder="mis. Usman, S.Kom." onkeydown="if(event.key==='Enter')simpanSekolah()"></label></div>
  <div class="row"><button onclick="$('#logoFile').click()">${PUB.logo?'Ganti logo':'Unggah logo'}</button><button class="g" onclick="simpanSekolah()">Simpan nama</button>${PUB.logo?'<button class="d" onclick="hapusLogo()">Hapus logo</button>':''}</div></div>
  <div class="card"><h3 style="margin-bottom:6px">Keamanan akun</h3><p class="hint">Masuk sebagai <b>${e(PUB.nama||'-')}</b>. Aplikasi meminta masuk setiap kali dibuka. Kata sandi disimpan terenkripsi (tidak bisa dibaca kembali).</p>
  <div class="row">${f('pw0','Kata sandi saat ini','','password')}${f('pw1','Kata sandi baru (min. 8 karakter)','','password')}${f('pw2','Ulangi kata sandi baru','','password')}</div>
@@ -222,7 +223,7 @@ atur:()=>{if(!S.kelas.find(k=>k.id===ak))ak=S.kelas[0]?.id||'';const f=(i,l,v,t=
  <p class="hint" style="margin:0 0 6px">Lokasi database: <b>${e(I.dbFile||'-')}</b><br>Folder salinan otomatis: <b>${e(I.backupDir||'-')}</b> · ${(I.cadangan||[]).length?'terakhir: '+e(new Date(I.cadangan[0].waktu).toLocaleString('id-ID')):'belum ada salinan'} · versi aplikasi ${e(I.versi||'-')}</p></div>
  <div class="card"><h3 style="margin-bottom:6px">Zona hati-hati</h3><p class="hint">Menghapus semua data mengosongkan database. Salinan database dibuat otomatis lebih dulu.</p><div class="row"><button class="g" onclick="demo()">Muat data contoh (hanya jika kosong)</button><button class="d" onclick="resetD()">Hapus semua data</button></div></div>`}};
 function render(){if(!S)return;if(!P[page])page='home';if(!S.ajar.find(a=>a.id===CUR))CUR=S.ajar[0]?.id||'';
- $('#nav').innerHTML=`<div class="brand"><i class="${PUB.logo?'has':''}">${PUB.logo?`<img src="${e(PUB.logo)}" alt="">`:'PS'}</i><div>Penilaian Guru<small>${e(PUB.sekolah||'Mode guru mapel')}</small></div></div>`+M.map(([k,l])=>`<a class="${k===page?'on':''}" onclick="go('${k}')">${l.replace('&','&amp;')}</a>`).join('')+`<div class="usr">Masuk sebagai<b>${e(PUB.nama||'-')}</b><a onclick="keluar()">Keluar</a></div>`;
+ $('#nav').innerHTML=`<div class="brand"><i class="${PUB.logo?'has':''}">${PUB.logo?`<img src="${e(PUB.logo)}" alt="">`:'PS'}</i><div>Penilaian Guru<small>${e(PUB.sekolah||'Mode guru mapel')}</small></div></div>`+M.map(([k,l])=>`<a class="${k===page?'on':''}" onclick="go('${k}')">${l.replace('&','&amp;')}</a>`).join('')+`<div class="usr">${PUB.guru?'Guru mapel':'Masuk sebagai'}<b>${e(PUB.guru||PUB.nama||'-')}</b>${PUB.guru?`<small>Akun: ${e(PUB.nama||'-')}</small>`:''}<a onclick="keluar()">Keluar</a></div>`;
  const m=M.find(x=>x[0]===page);$('#ht').textContent=m[1];$('#hs').textContent=m[2];$('#hb').textContent=S.tahun+' · Semester '+S.semester;$('#app').innerHTML=P[page]();if(page==='absen')sumAb()}
 async function go(p){try{await flushAb();await flushCP()}catch(x){return toast(x.message,5000,true)}page=p;render();$('main').scrollTop=0}
 async function goAj(id,p){CUR=id;AB.key='';resetForm();await go(p)}
@@ -350,7 +351,7 @@ document.addEventListener('keydown',ev=>{const i=ev.target;if(ev.key!=='Enter'||
 document.addEventListener('paste',ev=>{const i=ev.target;if(!i.matches||!i.matches('#tg input'))return;const tx=ev.clipboardData.getData('text');if(!/\n/.test(tx.trim()))return;ev.preventDefault();const x=[...document.querySelectorAll('#tg input')];tx.replace(/\r/g,'').trim().split('\n').forEach((v,j)=>{const el=x[x.indexOf(i)+j];if(el){el.value=v.split('\t')[0].trim().replace(',','.');F.nilai[el.dataset.s]=el.value}})});
 
 /* ===== aksi akun & logo ===== */
-const simpanSekolah=once(async()=>{const r=await api('PUT','/api/tampilan',{sekolah:val('sk')});PUB.sekolah=r.sekolah;render();toast('Nama sekolah disimpan')});
+const simpanSekolah=once(async()=>{const r=await api('PUT','/api/tampilan',{sekolah:val('sk'),guru:val('gr')});PUB.sekolah=r.sekolah;PUB.guru=r.guru||'';render();toast('Nama sekolah dan nama guru disimpan')});
 const hapusLogo=once(async()=>{if(!await ask('Hapus logo? Halaman masuk akan memakai monogram bawaan.'))return;const r=await api('PUT','/api/tampilan',{logo:null});PUB.logo=r.logo;render();toast('Logo dihapus')});
 const gantiSandi=once(async()=>{const l=val('pw0'),b=val('pw1'),c=val('pw2');if(!l)return toast('Isi kata sandi saat ini',4000,true);if(b!==c)return toast('Kata sandi baru dan pengulangannya tidak sama',4500,true);await api('PUT','/api/akun/sandi',{lama:l,baru:b});['pw0','pw1','pw2'].forEach(i=>$('#'+i).value='');toast('Kata sandi diganti. Jendela lain yang masih terbuka otomatis keluar.',5500)});
 const tampilKode=(kode,judul)=>info(judul,'Simpan kode ini di tempat aman (catat di buku atau foto dan simpan terpisah dari komputer ini). Kode hanya tampil sekali dan dipakai bila Anda lupa kata sandi.',`<div class="kodebox">${e(kode)}</div><button class="g" onclick="copyText('${kode}','Kode pemulihan tersalin')">Salin kode</button>`);
@@ -420,7 +421,7 @@ document.addEventListener('keydown',capsCek);document.addEventListener('keyup',c
 
 /* ===== mulai ===== */
 (async function init(){
- try{const r=await fetch('/api/publik',{cache:'no-store'}),j=await r.json();if(!j.ok)throw new Error(j.error);PUB={terdaftar:j.terdaftar,masuk:j.masuk,nama:j.nama||'',logo:j.logo||'',sekolah:j.sekolah||''}}
+ try{const r=await fetch('/api/publik',{cache:'no-store'}),j=await r.json();if(!j.ok)throw new Error(j.error);PUB={terdaftar:j.terdaftar,masuk:j.masuk,nama:j.nama||'',guru:j.guru||'',logo:j.logo||'',sekolah:j.sekolah||''}}
  catch(x){document.body.classList.remove('kunci');setSv('err');$('#app').innerHTML=`<div class="card"><h3>Tidak bisa memuat aplikasi</h3><p class="hint">${e(x.message||'Server tidak merespons')}. Tutup lalu buka lagi aplikasinya.</p><button onclick="location.reload()">Coba lagi</button></div>`;return}
  if(PUB.masuk)await bukaApp();else lgShow(PUB.terdaftar?'masuk':'daftar')})();
 </script></body></html>
