@@ -448,3 +448,16 @@ test('logo dan nama sekolah: tersimpan, tampil di halaman login, divalidasi, ber
   assert.equal((await api('GET', '/api/publik')).sekolah, 'SMKN 5 Konawe Selatan', 'menghapus logo tidak mengubah nama sekolah');
   await srv.close();
 });
+
+test('nama guru: tersimpan, hanya tampil setelah masuk, divalidasi', async () => {
+  const { srv, api, jar } = await boot();
+  const r = await api('PUT', '/api/tampilan', { guru: '  Usman,   S.Kom. ' });
+  assert.equal(r.guru, 'Usman, S.Kom.');
+  assert.equal((await api('PUT', '/api/tampilan', { guru: 'x'.repeat(81) })).status, 400);
+  assert.equal((await api('PUT', '/api/tampilan', { guru: 5 })).status, 400);
+  assert.equal((await api('GET', '/api/publik')).guru, 'Usman, S.Kom.');
+  const sesi = jar.cookie; jar.cookie = '';
+  assert.equal((await api('GET', '/api/publik')).guru, '', 'nama guru tidak tampil sebelum masuk');
+  jar.cookie = sesi;
+  await srv.close();
+});
