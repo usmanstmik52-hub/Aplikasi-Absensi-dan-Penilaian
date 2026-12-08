@@ -46,6 +46,8 @@ const step = async (name, fn) => { try { await fn(); passed++; console.log('  ok
   await step('database kosong menampilkan sambutan, lalu data contoh termuat', async () => {
     await page.getByText('Selamat datang').waitFor();
     await page.getByRole('button', { name: 'Coba dengan data contoh' }).click();
+    await page.locator('.kpis').waitFor();            // Dashboard terisi
+    await nav('Kelas ajar saya');
     await page.locator('.cards .card').first().waitFor();
     assert.equal(await page.locator('.cards .card').count(), 3);
     assert.equal((await state()).siswa.length, 9);
@@ -243,6 +245,8 @@ const step = async (name, fn) => { try { await fn(); passed++; console.log('  ok
   await step('muat ulang halaman: seluruh data tetap ada dari database', async () => {
     const before = await state();
     await page.reload();
+    await page.locator('.kpis').waitFor();
+    await nav('Kelas ajar saya');
     await page.locator('.cards .card').first().waitFor();
     assert.deepEqual(await state(), before);
   });
