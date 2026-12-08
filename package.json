@@ -1,0 +1,32 @@
+{
+  "name": "penilaian-guru-mapel",
+  "productName": "Penilaian Guru Mapel",
+  "version": "1.0.0",
+  "description": "Aplikasi desktop penilaian, capaian pembelajaran, dan absensi untuk guru mata pelajaran",
+  "main": "main.js",
+  "private": true,
+  "author": "Usman",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "electron .",
+    "server": "node server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/api.test.js test/db.test.js",
+    "selftest": "electron . --selftest",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.15.0"
+  },
+  "build": {
+    "appId": "id.sch.smkn5konsel.penilaianguru",
+    "productName": "Penilaian Guru Mapel",
+    "files": ["main.js", "server.js", "db.js", "selftest.js", "package.json", "public/**/*"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false, "deleteAppDataOnUninstall": false },
+    "mac": { "target": "dmg", "category": "public.app-category.education", "identity": null },
+    "linux": { "target": "AppImage", "category": "Education" }
+  }
+}

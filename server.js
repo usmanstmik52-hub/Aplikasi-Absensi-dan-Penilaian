@@ -1,0 +1,776 @@
+'use strict';
+/*
+ * Server lokal Penilaian Guru Mapel.
+ * - Semua perubahan data lewat API ini, divalidasi, dan ditulis ke SQLite dalam transaksi.
+ * - Setiap respons perubahan membawa state terbaru dari database, sehingga tampilan selalu = isi database.
+ */
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { openStore, backupNow, listBackups } = require('./db');
+
+const VERSI = require('./package.json').version;
+const JENIS = ['fm', 'sm', 'st', 'sa'];
+const STATUS = ['H', 'S', 'I', 'A'];
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.json': 'application/json' };
+
+class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+const bad = (m, s = 400) => { throw new HttpError(s, m); };
+const newId = () => crypto.randomBytes(6).toString('hex');
+
+/* ---------- validasi ---------- */
+function cleanName(v, label, max = 120) {
+  if (typeof v !== 'string') bad(`${label} harus berupa teks`);
+  const s = v.replace(/\s+/g, ' ').trim();
+  if (!s) bad(`${label} tidak boleh kosong`);
+  if (s.length > max) bad(`${label} terlalu panjang (maksimal ${max} karakter)`);
+  return s;
+}
+const softName = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 120) : '');
+function cleanText(v, label, max = 2000) {
+  if (v == null) return '';
+  if (typeof v !== 'string') bad(`${label} harus berupa teks`);
+  const s = v.replace(/\r\n/g, '\n').trim();
+  if (s.length > max) bad(`${label} terlalu panjang (maksimal ${max} karakter)`);
+  return s;
+}
+function cleanNisn(v) {
+  let s = String(v ?? '').replace(/\s+/g, '');
+  if (/^\d+\.0+$/.test(s)) s = s.replace(/\.0+$/, '');
+  return s.slice(0, 30);
+}
+function okDate(v) {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(v + 'T00:00:00Z');
+  if (isNaN(d) || d.toISOString().slice(0, 10) !== v) return false;
+  const y = d.getUTCFullYear();
+  return y >= 2000 && y <= 2100;
+}
+function validDate(v) { if (!okDate(v)) bad('Tanggal tidak valid'); return v; }
+function softNilai(v) {
+  if (v === '' || v == null || typeof v === 'boolean') return null;
+  let n = v;
+  if (typeof v === 'string') {
+    const t = v.trim().replace(',', '.');
+    if (!/^\d+(\.\d+)?$/.test(t)) return null;
+    n = Number(t);
+  }
+  if (typeof n !== 'number' || !isFinite(n) || n < 0 || n > 100) return null;
+  return Math.round(n * 100) / 100;
+}
+function parseNilai(v) {
+  const n = softNilai(v);
+  if (n == null) bad('Nilai harus berupa angka 0 sampai 100');
+  return n;
+}
+function numRange(v, label, min, max) {
+  const n = typeof v === 'string' ? Number(v.replace(',', '.')) : v;
+  if (typeof n !== 'number' || !isFinite(n) || n < min || n > max) bad(`${label} harus angka ${min} sampai ${max}`);
+  return n;
+}
+function mustId(v, label) { if (typeof v !== 'string' || !v) bad(`${label} tidak valid`); return v; }
+
+/* ---------- keamanan akun ---------- */
+const SESI_MS = 12 * 3600 * 1000;
+const KODE_ALFABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // tanpa 0/O/1/I agar mudah dibaca
+function hashSandi(sandi, salt = crypto.randomBytes(16)) {
+  return { salt: salt.toString('hex'), hash: crypto.scryptSync(sandi, salt, 64).toString('hex') };
+}
+function cekHash(sandi, saltHex, hashHex) {
+  if (!saltHex || !hashHex) return false;
+  const h = crypto.scryptSync(String(sandi), Buffer.from(saltHex, 'hex'), 64), b = Buffer.from(hashHex, 'hex');
+  return b.length === h.length && crypto.timingSafeEqual(h, b);
+}
+function buatKodePemulihan() {
+  const b = crypto.randomBytes(16), c = [...b].map((x) => KODE_ALFABET[x % KODE_ALFABET.length]).join('');
+  return c.match(/.{4}/g).join('-');
+}
+const rapikanKode = (v) => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function cleanUser(v) {
+  const s = cleanName(v, 'Nama pengguna', 40);
+  if (s.length < 3) bad('Nama pengguna minimal 3 karakter');
+  if (!/^[\p{L}\p{N} ._@-]+$/u.test(s)) bad('Nama pengguna hanya boleh huruf, angka, spasi, titik, garis bawah, @, dan strip');
+  return s;
+}
+function cleanSandi(v, user = '') {
+  if (typeof v !== 'string') bad('Kata sandi harus berupa teks');
+  if (v.length < 8) bad('Kata sandi minimal 8 karakter');
+  if (v.length > 128) bad('Kata sandi terlalu panjang (maksimal 128 karakter)');
+  if (user && v.toLowerCase() === user.toLowerCase()) bad('Kata sandi tidak boleh sama dengan nama pengguna');
+  return v;
+}
+function cleanLogo(v) {
+  if (typeof v !== 'string') bad('Logo tidak valid');
+  const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(v);
+  if (!m) bad('Logo harus berupa gambar PNG, JPG, atau WEBP');
+  const buf = Buffer.from(m[2], 'base64');
+  if (buf.length > 1.5 * 1024 * 1024) bad('Ukuran logo terlalu besar (maksimal 1,5 MB)');
+  const ok = m[1] === 'png' ? buf.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+    : m[1] === 'jpeg' ? buf[0] === 0xff && buf[1] === 0xd8
+      : buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP';
+  if (!ok) bad('Isi berkas bukan gambar yang valid');
+  return v;
+}
+
+/* ---------- state ---------- */
+function getState(s) {
+  const mapel = s.all('SELECT id,nama FROM mapel ORDER BY rowid').map((m) => ({ id: m.id, nama: m.nama, cp: [] }));
+  const mById = new Map(mapel.map((m) => [m.id, m]));
+  s.all('SELECT id,mapel_id,kode,nama,isi,ok,kurang FROM cp ORDER BY rowid').forEach((c) => {
+    const m = mById.get(c.mapel_id);
+    if (m) m.cp.push({ id: c.id, kode: c.kode, nama: c.nama, isi: c.isi, ok: c.ok, kurang: c.kurang });
+  });
+  const log = s.all('SELECT id,ajar_id,tgl,jenis FROM penilaian ORDER BY rowid').map((p) => ({ id: p.id, aj: p.ajar_id, tgl: p.tgl, jenis: p.jenis, cps: [], nilai: {} }));
+  const lById = new Map(log.map((l) => [l.id, l]));
+  s.all('SELECT penilaian_id,cp_id FROM penilaian_cp ORDER BY rowid').forEach((r) => { const l = lById.get(r.penilaian_id); if (l) l.cps.push(r.cp_id); });
+  s.all('SELECT penilaian_id,siswa_id,nilai FROM nilai').forEach((r) => { const l = lById.get(r.penilaian_id); if (l) l.nilai[r.siswa_id] = String(r.nilai); });
+  const abMap = new Map();
+  s.all('SELECT ajar_id,tgl,siswa_id,status FROM absensi ORDER BY tgl').forEach((r) => {
+    const key = r.ajar_id + '|' + r.tgl;
+    let rec = abMap.get(key);
+    if (!rec) { rec = { id: key, aj: r.ajar_id, tgl: r.tgl, status: {} }; abMap.set(key, rec); }
+    rec.status[r.siswa_id] = r.status;
+  });
+  const p = Object.fromEntries(s.all('SELECT k,v FROM pengaturan').map((r) => [r.k, r.v]));
+  return {
+    tahun: p.tahun, semester: p.semester, kkm: Number(p.kkm),
+    bobot: { fm: Number(p.bobot_fm), sm: Number(p.bobot_sm), st: Number(p.bobot_st), sa: Number(p.bobot_sa) },
+    kelas: s.all('SELECT id,nama FROM kelas ORDER BY rowid').map((r) => ({ id: r.id, nama: r.nama })),
+    mapel,
+    siswa: s.all('SELECT id,nama,nisn,kelas_id FROM siswa ORDER BY rowid').map((r) => ({ id: r.id, nama: r.nama, nisn: r.nisn, kelas: r.kelas_id })),
+    ajar: s.all('SELECT id,kelas_id,mapel_id,done FROM ajar ORDER BY rowid').map((r) => ({ id: r.id, kelas: r.kelas_id, mapel: r.mapel_id, done: !!r.done })),
+    log,
+    absen: [...abMap.values()],
+  };
+}
+
+/* ---------- siswa ---------- */
+function cariDuplikat(s, kelasId, nisn, nama, exceptId = '') {
+  if (nisn) {
+    const r = s.get('SELECT s.id,s.nama,s.kelas_id,k.nama AS kelas FROM siswa s JOIN kelas k ON k.id=s.kelas_id WHERE s.nisn=? AND s.id<>?', nisn, exceptId);
+    if (r) return { id: r.id, jenis: 'nisn', kelas_id: r.kelas_id, pesan: `NISN ${nisn} sudah dipakai ${r.nama} (${r.kelas})` };
+  }
+  const low = nama.toLowerCase();
+  for (const r of s.all('SELECT id,nisn,nama,kelas_id FROM siswa WHERE kelas_id=? AND id<>?', kelasId, exceptId)) {
+    if (r.nama.toLowerCase() === low && (!nisn || !r.nisn)) return { id: r.id, jenis: 'nama', kelas_id: r.kelas_id, pesan: `${nama} sudah ada di kelas ini` };
+  }
+  return null;
+}
+
+/* ---------- penilaian ---------- */
+function parsePenilaian(s, b, aj) {
+  const tgl = validDate(b.tgl);
+  if (!JENIS.includes(b.jenis)) bad('Jenis penilaian tidak valid');
+  const cps = Array.isArray(b.cps) ? [...new Set(b.cps.map(String))] : [];
+  const validCp = new Set(s.all('SELECT id FROM cp WHERE mapel_id=?', aj.mapel_id).map((r) => r.id));
+  for (const c of cps) if (!validCp.has(c)) bad('CP yang dipilih bukan milik mata pelajaran ini');
+  if (!b.nilai || typeof b.nilai !== 'object' || Array.isArray(b.nilai)) bad('Nilai wajib diisi');
+  const entries = Object.entries(b.nilai);
+  if (entries.length > 2000) bad('Terlalu banyak data nilai');
+  const sis = new Set(s.all('SELECT id FROM siswa WHERE kelas_id=?', aj.kelas_id).map((r) => r.id));
+  const nilai = [];
+  for (const [sid, v] of entries) {
+    if (v === '' || v == null) continue;
+    if (!sis.has(sid)) bad('Ada siswa yang bukan anggota kelas ini');
+    nilai.push([sid, parseNilai(v)]);
+  }
+  if (!nilai.length) bad('Isi minimal satu nilai');
+  return { tgl, jenis: b.jenis, cps, nilai };
+}
+function tulisIsiPenilaian(s, id, p) {
+  p.cps.forEach((c) => s.run('INSERT INTO penilaian_cp(penilaian_id,cp_id) VALUES(?,?)', id, c));
+  p.nilai.forEach(([sid, n]) => s.run('INSERT INTO nilai(penilaian_id,siswa_id,nilai) VALUES(?,?,?)', id, sid, n));
+}
+const ajarAda = (s, id) => s.get('SELECT id,kelas_id,mapel_id FROM ajar WHERE id=?', mustId(id, 'Kelas ajar')) || bad('Kelas ajar tidak ditemukan', 404);
+
+/* ---------- pemulihan / impor seluruh data ---------- */
+function wipe(s) {
+  ['absensi', 'nilai', 'penilaian_cp', 'penilaian', 'ajar', 'siswa', 'cp', 'mapel', 'kelas'].forEach((t) => s.run(`DELETE FROM ${t}`));
+}
+function importState(s, st) {
+  if (!st || typeof st !== 'object' || Array.isArray(st)) bad('Isi cadangan tidak valid');
+  for (const k of ['kelas', 'mapel', 'siswa', 'ajar']) if (!Array.isArray(st[k])) bad(`Cadangan tidak valid: bagian "${k}" tidak ada`);
+  const warn = [];
+  const W = (m) => { if (warn.length < 50) warn.push(m); };
+  const okId = (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v);
+  const used = { kelas: new Set(), mapel: new Set(), cp: new Set(), siswa: new Set(), ajar: new Set(), pen: new Set() };
+  const take = (set, v) => { let id = okId(v) && !set.has(v) ? v : newId(); while (set.has(id)) id = newId(); set.add(id); return id; };
+  wipe(s);
+
+  const kmap = new Map(), kByName = new Map(), kNama = new Map();
+  for (const k of st.kelas) {
+    const nama = softName(k && k.nama);
+    if (!nama) { W('Kelas tanpa nama dilewati'); continue; }
+    const low = nama.toLowerCase();
+    if (kByName.has(low)) { kmap.set(String(k.id), kByName.get(low)); W(`Kelas ganda "${nama}" digabung`); continue; }
+    const id = take(used.kelas, k.id);
+    s.run('INSERT INTO kelas(id,nama) VALUES(?,?)', id, nama);
+    kByName.set(low, id); kmap.set(String(k.id), id); kNama.set(id, nama);
+  }
+  const mmap = new Map(), mByName = new Map(), cmap = new Map(), cpMapel = new Map();
+  for (const m of st.mapel) {
+    const nama = softName(m && m.nama);
+    if (!nama) { W('Mapel tanpa nama dilewati'); continue; }
+    const low = nama.toLowerCase();
+    let mid = mByName.get(low);
+    if (mid) W(`Mapel ganda "${nama}" digabung`);
+    else { mid = take(used.mapel, m.id); s.run('INSERT INTO mapel(id,nama) VALUES(?,?)', mid, nama); mByName.set(low, mid); }
+    mmap.set(String(m.id), mid);
+    const have = new Map(s.all('SELECT id,nama FROM cp WHERE mapel_id=?', mid).map((c) => [c.nama.toLowerCase(), c.id]));
+    let n = have.size;
+    for (const c of Array.isArray(m.cp) ? m.cp : []) {
+      const cn = softName(c && c.nama);
+      if (!cn) { W(`CP tanpa nama pada ${nama} dilewati`); continue; }
+      let cid = have.get(cn.toLowerCase());
+      if (!cid) {
+        n++;
+        cid = take(used.cp, c.id);
+        s.run('INSERT INTO cp(id,mapel_id,kode,nama,isi,ok,kurang) VALUES(?,?,?,?,?,?,?)', cid, mid, softName(c.kode) || `CP-${n}`, cn,
+          String(c.isi ?? '').slice(0, 2000), String(c.ok ?? '').slice(0, 2000), String(c.kurang ?? '').slice(0, 2000));
+        have.set(cn.toLowerCase(), cid);
+      }
+      cmap.set(String(c.id), cid); cpMapel.set(cid, mid);
+    }
+  }
+  const smap = new Map(), sKelas = new Map();
+  for (const x of st.siswa) {
+    const kid = kmap.get(String(x && x.kelas)), nama = softName(x && x.nama);
+    if (!kid || !nama) { W('Siswa tanpa kelas atau nama dilewati'); continue; }
+    let nisn = cleanNisn(x.nisn), dup = cariDuplikat(s, kid, nisn, nama);
+    if (dup && dup.jenis === 'nisn' && dup.kelas_id !== kid) { W(`NISN ${nisn} ganda di kelas lain, NISN ${nama} dikosongkan`); nisn = ''; dup = cariDuplikat(s, kid, nisn, nama); }
+    if (dup) { smap.set(String(x.id), dup.id); W(`Siswa ganda "${nama}" digabung`); continue; }
+    const id = take(used.siswa, x.id);
+    s.run('INSERT INTO siswa(id,kelas_id,nisn,nama) VALUES(?,?,?,?)', id, kid, nisn, nama);
+    smap.set(String(x.id), id); sKelas.set(id, kid);
+  }
+  const amap = new Map(), aKey = new Map(), aInfo = new Map();
+  for (const a of st.ajar) {
+    const kid = kmap.get(String(a && a.kelas)), mid = mmap.get(String(a && a.mapel));
+    if (!kid || !mid) { W('Kelas ajar dengan kelas/mapel tidak dikenal dilewati'); continue; }
+    const key = kid + '|' + mid;
+    let id = aKey.get(key);
+    if (id) W('Kelas ajar ganda digabung');
+    else { id = take(used.ajar, a.id); s.run('INSERT INTO ajar(id,kelas_id,mapel_id,done) VALUES(?,?,?,?)', id, kid, mid, a.done ? 1 : 0); aKey.set(key, id); aInfo.set(id, { kid, mid }); }
+    amap.set(String(a.id), id);
+  }
+  let nPen = 0;
+  for (const l of Array.isArray(st.log) ? st.log : []) {
+    const aid = amap.get(String(l && l.aj)), info = aInfo.get(aid);
+    if (!info || !okDate(l.tgl) || !JENIS.includes(l.jenis)) { W('Penilaian dengan data tidak valid dilewati'); continue; }
+    const rawCps = Array.isArray(l.cps) ? l.cps : (l.cp ? [l.cp] : []);
+    const cps = [...new Set(rawCps.map((c) => cmap.get(String(c))).filter((c) => c && cpMapel.get(c) === info.mid))];
+    const nilai = new Map();
+    for (const [sid, v] of Object.entries(l.nilai && typeof l.nilai === 'object' ? l.nilai : {})) {
+      const ns = smap.get(sid), n = softNilai(v);
+      if (!ns || n == null || sKelas.get(ns) !== info.kid) { if (v !== '' && v != null) W('Satu nilai tidak valid dilewati'); continue; }
+      if (!nilai.has(ns)) nilai.set(ns, n);
+    }
+    if (!nilai.size) { W('Penilaian tanpa nilai dilewati'); continue; }
+    const pid = take(used.pen, l.id);
+    s.run('INSERT INTO penilaian(id,uid,ajar_id,tgl,jenis) VALUES(?,?,?,?,?)', pid, null, aid, l.tgl, l.jenis);
+    tulisIsiPenilaian(s, pid, { cps, nilai: [...nilai] });
+    nPen++;
+  }
+  for (const r of Array.isArray(st.absen) ? st.absen : []) {
+    const aid = amap.get(String(r && r.aj)), info = aInfo.get(aid);
+    if (!info || !okDate(r.tgl)) { W('Absensi dengan data tidak valid dilewati'); continue; }
+    for (const [sid, stt] of Object.entries(r.status && typeof r.status === 'object' ? r.status : {})) {
+      const ns = smap.get(sid);
+      if (!ns || sKelas.get(ns) !== info.kid || !STATUS.includes(stt)) { W('Satu data absensi tidak valid dilewati'); continue; }
+      s.run('INSERT OR IGNORE INTO absensi(ajar_id,tgl,siswa_id,status) VALUES(?,?,?,?)', aid, r.tgl, ns, stt);
+    }
+  }
+  const set = (k, v) => s.run('INSERT INTO pengaturan(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, String(v));
+  if (typeof st.tahun === 'string' && st.tahun.trim()) set('tahun', st.tahun.trim().slice(0, 20));
+  if (typeof st.semester === 'string' && st.semester.trim()) set('semester', st.semester.trim().slice(0, 20));
+  const kkm = Number(st.kkm); if (isFinite(kkm) && kkm >= 0 && kkm <= 100) set('kkm', kkm);
+  for (const k of ['fm', 'sm', 'st', 'sa']) { const b = Number(st.bobot && st.bobot[k]); if (isFinite(b) && b >= 0 && b <= 100) set('bobot_' + k, b); }
+  const c = (t) => s.get(`SELECT COUNT(*) AS n FROM ${t}`).n;
+  return { ringkasan: { kelas: c('kelas'), mapel: c('mapel'), cp: c('cp'), siswa: c('siswa'), ajar: c('ajar'), penilaian: nPen, absensi: c('absensi') }, peringatan: warn };
+}
+
+function demoState() {
+  const sn = ['Andi Pratama', 'Siti Rahma', 'Budi Santoso', 'Dewi Lestari', 'Eko Prasetyo', 'Fitri Handayani'];
+  const st = {
+    kelas: [{ id: 'k1', nama: 'XI TKJ 1' }, { id: 'k2', nama: 'XI TKJ 2' }],
+    mapel: [
+      { id: 'm1', nama: 'Matematika', cp: [
+        { id: 'c1', kode: 'CP-1', nama: 'Bilangan', isi: 'Peserta didik mampu memahami dan menyelesaikan masalah bilangan.', ok: 'Mampu menyelesaikan masalah bilangan dengan tepat.', kurang: 'Perlu meningkatkan pemahaman operasi bilangan.' },
+        { id: 'c2', kode: 'CP-2', nama: 'Aljabar', isi: '', ok: 'Mampu menerapkan konsep aljabar dalam masalah sehari-hari.', kurang: 'Perlu meningkatkan keterampilan aljabar.' }] },
+      { id: 'm2', nama: 'Informatika', cp: [{ id: 'c3', kode: 'CP-1', nama: 'Berpikir komputasional', isi: '', ok: 'Mampu menyusun algoritma sederhana.', kurang: 'Perlu berlatih menyusun algoritma.' }] }],
+    siswa: sn.map((n, i) => ({ id: 's' + i, nama: n, nisn: '00123456' + (70 + i), kelas: 'k1' }))
+      .concat(['Gilang Ramadhan', 'Hana Putri', 'Indra Wijaya'].map((n, i) => ({ id: 't' + i, nama: n, nisn: '', kelas: 'k2' }))),
+    ajar: [{ id: 'a1', kelas: 'k1', mapel: 'm1', done: false }, { id: 'a2', kelas: 'k1', mapel: 'm2', done: false }, { id: 'a3', kelas: 'k2', mapel: 'm1', done: false }],
+    log: [], absen: [],
+  };
+  [['2026-07-20', 'fm', ['c1']], ['2026-07-27', 'fm', ['c1']], ['2026-08-03', 'fm', ['c2']], ['2026-08-10', 'sm', ['c1', 'c2']], ['2026-08-24', 'st', []]].forEach(([tgl, jenis, cps], j) => {
+    const nilai = {}, status = {};
+    sn.forEach((n, i) => { nilai['s' + i] = String(58 + ((i * 7 + j * 11) % 38)); status['s' + i] = (i + j) % 6 === 0 && j % 2 === 0 ? 'S' : (i * j) % 7 === 3 ? 'A' : 'H'; });
+    st.log.push({ id: 'l' + j, aj: 'a1', tgl, jenis, cps, nilai });
+    st.absen.push({ aj: 'a1', tgl, status });
+  });
+  return st;
+}
+
+/* ---------- server ---------- */
+function start(opts = {}) {
+  const dataDir = opts.dataDir || process.env.PGM_DATA_DIR || path.join(__dirname, 'data');
+  const staticDir = opts.staticDir || path.join(__dirname, 'public');
+  const { store: s, file: dbFile, backupDir, warning } = openStore(dataDir);
+  const logFile = path.join(dataDir, 'error.log');
+  const logErr = (e) => { try { fs.appendFileSync(logFile, `[${new Date().toISOString()}] ${e && e.stack || e}\n`); } catch { /* abaikan */ } };
+  const info = { warning };
+  let port = 0;
+  let closed = false;
+
+  const autoBackup = () => {
+    try {
+      const last = listBackups(backupDir)[0];
+      if (!last || Date.now() - last.mtimeMs > 12 * 3600 * 1000) backupNow(s, backupDir, 'otomatis');
+    } catch (e) { logErr(e); }
+  };
+  autoBackup();
+  const timer = setInterval(autoBackup, 3600 * 1000);
+  timer.unref();
+
+  const routes = [];
+  const R = (m, p, h) => routes.push({ m, re: new RegExp('^' + p.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), h });
+  const withState = (o = {}) => ({ ok: true, ...o, state: getState(s) });
+
+  /* ---------- akun, sesi, tampilan ---------- */
+  const getP = (k) => { const r = s.get('SELECT v FROM pengaturan WHERE k=?', k); return r ? r.v : ''; };
+  const setP = (k, v) => s.run('INSERT INTO pengaturan(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, String(v));
+  const sessions = new Map(); // token -> { exp }
+  const cookieName = () => 'pgm_sid_' + port;
+  const bacaCookie = (req) => {
+    const m = String(req.headers.cookie || '').split(';').map((x) => x.trim()).find((x) => x.startsWith(cookieName() + '='));
+    return m ? m.slice(cookieName().length + 1) : '';
+  };
+  const sesiDari = (req) => {
+    const t = bacaCookie(req), x = t && sessions.get(t);
+    if (!x) return null;
+    if (x.exp < Date.now()) { sessions.delete(t); return null; }
+    x.exp = Date.now() + SESI_MS;
+    return { token: t };
+  };
+  const bukaSesi = (ctx) => {
+    const token = crypto.randomBytes(32).toString('hex');
+    sessions.set(token, { exp: Date.now() + SESI_MS });
+    ctx.cookies.push(`${cookieName()}=${token}; Path=/; HttpOnly; SameSite=Strict`);
+  };
+  const tutupSemuaSesi = (kecuali) => { for (const t of [...sessions.keys()]) if (t !== kecuali) sessions.delete(t); };
+  // Pembatasan percobaan: setelah 5 kali gagal, tunggu makin lama (30 detik hingga 15 menit).
+  const gagal = { n: 0, sampai: 0 };
+  const jagaPercobaan = () => {
+    const sisa = Math.ceil((gagal.sampai - Date.now()) / 1000);
+    if (sisa > 0) bad(`Terlalu banyak percobaan gagal. Coba lagi dalam ${sisa} detik.`, 429);
+  };
+  const catatGagal = () => { gagal.n++; if (gagal.n >= 5) gagal.sampai = Date.now() + Math.min(30 * 2 ** (gagal.n - 5), 900) * 1000; };
+  const akun = () => ({ nama: getP('auth_user'), salt: getP('auth_salt'), hash: getP('auth_hash'), rsalt: getP('auth_rsalt'), rhash: getP('auth_rhash') });
+  const simpanSandi = (sandi) => { const h = hashSandi(sandi); setP('auth_salt', h.salt); setP('auth_hash', h.hash); };
+  const simpanKode = () => { const kode = buatKodePemulihan(), h = hashSandi(rapikanKode(kode)); setP('auth_rsalt', h.salt); setP('auth_rhash', h.hash); return kode; };
+  const tampilan = () => ({ logo: getP('tampil_logo'), sekolah: getP('tampil_sekolah') });
+
+  R('GET', '/api/publik', ({ req }) => {
+    const a = akun(), masuk = !!(a.nama && sesiDari(req));
+    return { ok: true, terdaftar: !!a.nama, masuk, nama: masuk ? a.nama : '', versi: VERSI, ...tampilan() };
+  });
+  R('POST', '/api/daftar', ({ body: b, ctx }) => {
+    const out = s.tx(() => {
+      if (akun().nama) bad('Akun sudah dibuat. Silakan masuk.', 409);
+      const nama = cleanUser(b.nama), sandi = cleanSandi(b.sandi, nama);
+      setP('auth_user', nama); simpanSandi(sandi);
+      return { nama, kodePemulihan: simpanKode() };
+    });
+    bukaSesi(ctx);
+    return { ok: true, ...out };
+  });
+  R('POST', '/api/login', ({ body: b, ctx }) => {
+    jagaPercobaan();
+    const a = akun();
+    if (!a.nama) bad('Belum ada akun. Buat akun terlebih dahulu.', 409);
+    const namaOk = typeof b.nama === 'string' && b.nama.trim().toLowerCase() === a.nama.toLowerCase();
+    const sandiOk = cekHash(typeof b.sandi === 'string' ? b.sandi : '', a.salt, a.hash); // selalu dihitung agar waktu respons sama
+    if (!namaOk || !sandiOk) { catatGagal(); bad('Nama pengguna atau kata sandi salah', 401); }
+    gagal.n = 0; gagal.sampai = 0;
+    bukaSesi(ctx);
+    return { ok: true, nama: a.nama };
+  });
+  R('POST', '/api/logout', ({ req, ctx }) => {
+    const t = bacaCookie(req); if (t) sessions.delete(t);
+    ctx.cookies.push(`${cookieName()}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`);
+    return { ok: true };
+  });
+  R('POST', '/api/pulihkan', ({ body: b, ctx }) => {
+    jagaPercobaan();
+    const a = akun();
+    if (!a.nama) bad('Belum ada akun.', 409);
+    const kode = rapikanKode(b.kode);
+    if (!kode || !cekHash(kode, a.rsalt, a.rhash)) { catatGagal(); bad('Kode pemulihan salah', 401); }
+    const sandi = cleanSandi(b.sandiBaru, a.nama);
+    gagal.n = 0; gagal.sampai = 0;
+    const kodeBaru = s.tx(() => { simpanSandi(sandi); return simpanKode(); });
+    tutupSemuaSesi(); bukaSesi(ctx);
+    return { ok: true, nama: a.nama, kodePemulihan: kodeBaru };
+  });
+  R('PUT', '/api/akun/sandi', ({ req, body: b }) => {
+    jagaPercobaan();
+    const a = akun();
+    if (!cekHash(typeof b.lama === 'string' ? b.lama : '', a.salt, a.hash)) { catatGagal(); bad('Kata sandi saat ini salah', 401); }
+    const baru = cleanSandi(b.baru, a.nama);
+    gagal.n = 0; gagal.sampai = 0;
+    s.tx(() => simpanSandi(baru));
+    tutupSemuaSesi(bacaCookie(req));
+    return { ok: true };
+  });
+  R('POST', '/api/akun/kode-baru', ({ body: b }) => {
+    jagaPercobaan();
+    const a = akun();
+    if (!cekHash(typeof b.sandi === 'string' ? b.sandi : '', a.salt, a.hash)) { catatGagal(); bad('Kata sandi salah', 401); }
+    gagal.n = 0; gagal.sampai = 0;
+    return { ok: true, kodePemulihan: s.tx(() => simpanKode()) };
+  });
+  R('PUT', '/api/tampilan', ({ body: b }) => {
+    s.tx(() => {
+      if (b.sekolah !== undefined) {
+        const v = typeof b.sekolah === 'string' ? b.sekolah.replace(/\s+/g, ' ').trim() : bad('Nama sekolah harus berupa teks');
+        if (v.length > 80) bad('Nama sekolah terlalu panjang (maksimal 80 karakter)');
+        setP('tampil_sekolah', v);
+      }
+      if (b.logo === null) s.run("DELETE FROM pengaturan WHERE k='tampil_logo'");
+      else if (b.logo !== undefined) setP('tampil_logo', cleanLogo(b.logo));
+    });
+    return { ok: true, ...tampilan() };
+  });
+
+  R('GET', '/api/ping', () => ({ ok: true }));
+  R('GET', '/api/state', () => ({ ok: true, state: getState(s) }));
+  R('GET', '/api/info', () => ({ ok: true, versi: VERSI, mesin: s.engine, dataDir, dbFile, backupDir, peringatan: info.warning, cadangan: listBackups(backupDir).slice(0, 10).map(({ nama, ukuran, waktu }) => ({ nama, ukuran, waktu })) }));
+  R('POST', '/api/backup', () => ({ ok: true, file: backupNow(s, backupDir, 'manual') }));
+
+  R('PUT', '/api/pengaturan', ({ body: b }) => {
+    const tahun = cleanName(b.tahun, 'Tahun ajaran', 20), semester = cleanName(b.semester, 'Semester', 20);
+    const kkm = numRange(b.kkm, 'KKM', 0, 100);
+    const bb = b.bobot || {};
+    const bobot = Object.fromEntries(['fm', 'sm', 'st', 'sa'].map((k) => [k, numRange(bb[k], 'Bobot', 0, 100)]));
+    s.tx(() => {
+      const set = (k, v) => s.run('INSERT INTO pengaturan(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, String(v));
+      set('tahun', tahun); set('semester', semester); set('kkm', kkm);
+      Object.entries(bobot).forEach(([k, v]) => set('bobot_' + k, v));
+    });
+    return withState();
+  });
+
+  R('POST', '/api/kelas', ({ body: b }) => {
+    const nama = cleanName(b.nama, 'Nama kelas');
+    const id = s.tx(() => {
+      if (s.get('SELECT 1 AS x FROM kelas WHERE nama=?', nama)) bad(`Kelas "${nama}" sudah ada`, 409);
+      const i = newId(); s.run('INSERT INTO kelas(id,nama) VALUES(?,?)', i, nama); return i;
+    });
+    return withState({ id });
+  });
+  R('DELETE', '/api/kelas/:id', ({ params }) => {
+    s.tx(() => { if (!s.run('DELETE FROM kelas WHERE id=?', params.id).changes) bad('Kelas tidak ditemukan', 404); });
+    return withState();
+  });
+
+  R('POST', '/api/mapel', ({ body: b }) => {
+    const nama = cleanName(b.nama, 'Nama mapel');
+    const id = s.tx(() => {
+      if (s.get('SELECT 1 AS x FROM mapel WHERE nama=?', nama)) bad(`Mapel "${nama}" sudah ada`, 409);
+      const i = newId(); s.run('INSERT INTO mapel(id,nama) VALUES(?,?)', i, nama); return i;
+    });
+    return withState({ id });
+  });
+  R('DELETE', '/api/mapel/:id', ({ params }) => {
+    s.tx(() => { if (!s.run('DELETE FROM mapel WHERE id=?', params.id).changes) bad('Mapel tidak ditemukan', 404); });
+    return withState();
+  });
+
+  R('POST', '/api/ajar', ({ body: b }) => {
+    const id = s.tx(() => {
+      const k = mustId(b.kelas, 'Kelas'), m = mustId(b.mapel, 'Mapel');
+      if (!s.get('SELECT 1 AS x FROM kelas WHERE id=?', k)) bad('Kelas tidak ditemukan', 404);
+      if (!s.get('SELECT 1 AS x FROM mapel WHERE id=?', m)) bad('Mapel tidak ditemukan', 404);
+      if (s.get('SELECT 1 AS x FROM ajar WHERE kelas_id=? AND mapel_id=?', k, m)) bad('Kelas dan mapel itu sudah ada di daftar kelas ajar', 409);
+      const i = newId(); s.run('INSERT INTO ajar(id,kelas_id,mapel_id) VALUES(?,?,?)', i, k, m); return i;
+    });
+    return withState({ id });
+  });
+  R('PUT', '/api/ajar/:id', ({ params, body: b }) => {
+    if (typeof b.done !== 'boolean') bad('Status tidak valid');
+    s.tx(() => { if (!s.run('UPDATE ajar SET done=? WHERE id=?', b.done ? 1 : 0, params.id).changes) bad('Kelas ajar tidak ditemukan', 404); });
+    return withState();
+  });
+  R('DELETE', '/api/ajar/:id', ({ params }) => {
+    s.tx(() => { if (!s.run('DELETE FROM ajar WHERE id=?', params.id).changes) bad('Kelas ajar tidak ditemukan', 404); });
+    return withState();
+  });
+
+  R('POST', '/api/cp', ({ body: b }) => {
+    const id = s.tx(() => {
+      const mid = mustId(b.mapel, 'Mapel');
+      if (!s.get('SELECT 1 AS x FROM mapel WHERE id=?', mid)) bad('Mapel tidak ditemukan', 404);
+      const nama = cleanName(b.nama, 'Nama CP', 200);
+      const n = s.get('SELECT COUNT(*) AS n FROM cp WHERE mapel_id=?', mid).n;
+      let kode = b.kode ? cleanName(b.kode, 'Kode CP', 30) : '';
+      if (!kode) {
+        const kodes = new Set(s.all('SELECT kode FROM cp WHERE mapel_id=?', mid).map((r) => r.kode));
+        let i = n + 1; while (kodes.has('CP-' + i)) i++;
+        kode = 'CP-' + i;
+      }
+      const i = newId();
+      s.run('INSERT INTO cp(id,mapel_id,kode,nama) VALUES(?,?,?,?)', i, mid, kode, nama);
+      return i;
+    });
+    return withState({ id });
+  });
+  R('PUT', '/api/cp/:id', ({ params, body: b }) => {
+    s.tx(() => {
+      const c = s.get('SELECT * FROM cp WHERE id=?', params.id);
+      if (!c) bad('CP tidak ditemukan', 404);
+      const v = {
+        kode: b.kode !== undefined ? cleanText(b.kode, 'Kode CP', 30) : c.kode,
+        nama: b.nama !== undefined ? cleanName(b.nama, 'Nama CP', 200) : c.nama,
+        isi: b.isi !== undefined ? cleanText(b.isi, 'Isi CP') : c.isi,
+        ok: b.ok !== undefined ? cleanText(b.ok, 'Deskripsi tercapai') : c.ok,
+        kurang: b.kurang !== undefined ? cleanText(b.kurang, 'Deskripsi perlu ditingkatkan') : c.kurang,
+      };
+      s.run('UPDATE cp SET kode=?,nama=?,isi=?,ok=?,kurang=? WHERE id=?', v.kode, v.nama, v.isi, v.ok, v.kurang, params.id);
+    });
+    return withState();
+  });
+  R('DELETE', '/api/cp/:id', ({ params }) => {
+    s.tx(() => { if (!s.run('DELETE FROM cp WHERE id=?', params.id).changes) bad('CP tidak ditemukan', 404); });
+    return withState();
+  });
+
+  R('POST', '/api/siswa/import', ({ body: b }) => {
+    if (!Array.isArray(b.rows)) bad('Daftar siswa tidak valid');
+    if (b.rows.length > 5000) bad('Maksimal 5000 baris sekali impor');
+    const res = s.tx(() => {
+      let defKelas = null;
+      if (b.kelas) { defKelas = s.get('SELECT id,nama FROM kelas WHERE id=?', String(b.kelas)); if (!defKelas) bad('Kelas tidak ditemukan', 404); }
+      const out = { ditambah: 0, dilewati: [], kelasBaru: [], nisnPendek: 0 };
+      b.rows.forEach((r, i) => {
+        const baris = Number.isInteger(r && r.baris) ? r.baris : i + 1;
+        const nama = softName(r && r.nama);
+        const nisn = cleanNisn(r && r.nisn);
+        const kn = softName(r && r.kelas);
+        if (!nama) { if (nisn || kn) out.dilewati.push({ baris, nama: '', alasan: 'Nama kosong' }); return; }
+        let kid;
+        if (kn) {
+          const k = s.get('SELECT id FROM kelas WHERE nama=?', kn);
+          if (k) kid = k.id;
+          else { kid = newId(); s.run('INSERT INTO kelas(id,nama) VALUES(?,?)', kid, kn); out.kelasBaru.push(kn); }
+        } else if (defKelas) kid = defKelas.id;
+        else { out.dilewati.push({ baris, nama, alasan: 'Kelas tidak ditentukan' }); return; }
+        const dup = cariDuplikat(s, kid, nisn, nama);
+        if (dup) { out.dilewati.push({ baris, nama, alasan: dup.pesan }); return; }
+        s.run('INSERT INTO siswa(id,kelas_id,nisn,nama) VALUES(?,?,?,?)', newId(), kid, nisn, nama);
+        out.ditambah++;
+        if (nisn && /^\d+$/.test(nisn) && nisn.length < 10) out.nisnPendek++;
+      });
+      return out;
+    });
+    return withState(res);
+  });
+  R('PUT', '/api/siswa/:id', ({ params, body: b }) => {
+    s.tx(() => {
+      const x = s.get('SELECT * FROM siswa WHERE id=?', params.id);
+      if (!x) bad('Siswa tidak ditemukan', 404);
+      const nama = cleanName(b.nama, 'Nama siswa'), nisn = cleanNisn(b.nisn);
+      const dup = cariDuplikat(s, x.kelas_id, nisn, nama, x.id);
+      if (dup) bad(dup.pesan, 409);
+      s.run('UPDATE siswa SET nama=?,nisn=? WHERE id=?', nama, nisn, x.id);
+    });
+    return withState();
+  });
+  R('DELETE', '/api/siswa/:id', ({ params }) => {
+    s.tx(() => { if (!s.run('DELETE FROM siswa WHERE id=?', params.id).changes) bad('Siswa tidak ditemukan', 404); });
+    return withState();
+  });
+
+  R('POST', '/api/penilaian', ({ body: b }) => {
+    const out = s.tx(() => {
+      const uid = b.uid == null ? null : String(b.uid).slice(0, 64);
+      if (uid) {
+        const ex = s.get('SELECT id FROM penilaian WHERE uid=?', uid);
+        if (ex) return { id: ex.id, duplikat: true };
+      }
+      const aj = ajarAda(s, b.aj);
+      const p = parsePenilaian(s, b, aj);
+      const id = newId();
+      s.run('INSERT INTO penilaian(id,uid,ajar_id,tgl,jenis) VALUES(?,?,?,?,?)', id, uid, aj.id, p.tgl, p.jenis);
+      tulisIsiPenilaian(s, id, p);
+      s.run('UPDATE ajar SET done=0 WHERE id=?', aj.id);
+      return { id, duplikat: false };
+    });
+    return withState(out);
+  });
+  R('PUT', '/api/penilaian/:id', ({ params, body: b }) => {
+    s.tx(() => {
+      const ex = s.get('SELECT id,ajar_id FROM penilaian WHERE id=?', params.id);
+      if (!ex) bad('Penilaian tidak ditemukan', 404);
+      const aj = ajarAda(s, ex.ajar_id);
+      const p = parsePenilaian(s, b, aj);
+      s.run('UPDATE penilaian SET tgl=?,jenis=? WHERE id=?', p.tgl, p.jenis, ex.id);
+      s.run('DELETE FROM penilaian_cp WHERE penilaian_id=?', ex.id);
+      s.run('DELETE FROM nilai WHERE penilaian_id=?', ex.id);
+      tulisIsiPenilaian(s, ex.id, p);
+      s.run('UPDATE ajar SET done=0 WHERE id=?', aj.id);
+    });
+    return withState();
+  });
+  R('DELETE', '/api/penilaian/:id', ({ params }) => {
+    s.tx(() => {
+      const ex = s.get('SELECT ajar_id FROM penilaian WHERE id=?', params.id);
+      if (!ex) bad('Penilaian tidak ditemukan', 404);
+      s.run('DELETE FROM penilaian WHERE id=?', params.id);
+      s.run('UPDATE ajar SET done=0 WHERE id=?', ex.ajar_id);
+    });
+    return withState();
+  });
+
+  R('PUT', '/api/absensi', ({ body: b }) => {
+    s.tx(() => {
+      const aj = ajarAda(s, b.aj), tgl = validDate(b.tgl);
+      if (!b.status || typeof b.status !== 'object' || Array.isArray(b.status)) bad('Data absensi tidak valid');
+      const entries = Object.entries(b.status);
+      if (!entries.length) bad('Data absensi kosong');
+      if (entries.length > 2000) bad('Terlalu banyak data absensi');
+      const sis = new Set(s.all('SELECT id FROM siswa WHERE kelas_id=?', aj.kelas_id).map((r) => r.id));
+      for (const [sid, st] of entries) {
+        if (!sis.has(sid)) bad('Ada siswa yang bukan anggota kelas ini');
+        if (!STATUS.includes(st)) bad('Status kehadiran tidak valid');
+      }
+      for (const [sid, st] of entries) {
+        s.run('INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES(?,?,?,?) ON CONFLICT(ajar_id,tgl,siswa_id) DO UPDATE SET status=excluded.status', aj.id, tgl, sid, st);
+      }
+      s.run('UPDATE ajar SET done=0 WHERE id=?', aj.id);
+    });
+    return withState();
+  });
+  R('DELETE', '/api/absensi', ({ query }) => {
+    s.tx(() => {
+      const aj = ajarAda(s, query.get('aj')), tgl = validDate(query.get('tgl'));
+      s.run('DELETE FROM absensi WHERE ajar_id=? AND tgl=?', aj.id, tgl);
+      s.run('UPDATE ajar SET done=0 WHERE id=?', aj.id);
+    });
+    return withState();
+  });
+
+  R('POST', '/api/restore', ({ body: b }) => {
+    const file = backupNow(s, backupDir, 'pra-pemulihan');
+    const res = s.tx(() => importState(s, b.state));
+    return withState({ ...res, cadangan: file });
+  });
+  R('POST', '/api/reset', ({ body: b }) => {
+    if (b.konfirmasi !== 'HAPUS') bad('Konfirmasi tidak sesuai');
+    const file = backupNow(s, backupDir, 'pra-hapus');
+    s.tx(() => wipe(s));
+    return withState({ cadangan: file });
+  });
+  R('POST', '/api/demo', () => {
+    s.tx(() => {
+      if (s.get('SELECT COUNT(*) AS n FROM kelas').n || s.get('SELECT COUNT(*) AS n FROM mapel').n) bad('Data contoh hanya bisa dimuat saat database masih kosong', 409);
+      importState(s, demoState());
+    });
+    return withState();
+  });
+
+  /* ---------- HTTP ---------- */
+  const allowedHost = (h) => !!h && [`127.0.0.1:${port}`, `localhost:${port}`].includes(h.toLowerCase());
+  const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+  const baseHeaders = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store' };
+  const sendJson = (res, status, obj, cookies = []) => {
+    const body = JSON.stringify(obj);
+    const h = { ...baseHeaders, 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body) };
+    if (cookies.length) h['Set-Cookie'] = cookies;
+    res.writeHead(status, h);
+    res.end(body);
+  };
+  // Hanya rute ini yang boleh diakses tanpa masuk; semua rute data lain wajib punya sesi.
+  const PUBLIK = new Set(['GET /api/ping', 'GET /api/publik', 'POST /api/login', 'POST /api/daftar', 'POST /api/logout', 'POST /api/pulihkan']);
+  const readBody = (req) => new Promise((resolve, reject) => {
+    const chunks = []; let size = 0;
+    req.on('data', (c) => { size += c.length; if (size > 25 * 1024 * 1024) { reject(new HttpError(413, 'Data terlalu besar')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => {
+      if (!size) return resolve({});
+      try { const v = JSON.parse(Buffer.concat(chunks).toString('utf8')); resolve(v && typeof v === 'object' ? v : {}); }
+      catch { reject(new HttpError(400, 'Format data tidak valid')); }
+    });
+    req.on('error', reject);
+  });
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      if (!opts.allowAnyHost && !allowedHost(req.headers.host)) bad('Host tidak diizinkan', 403);
+      const url = new URL(req.url, 'http://local');
+      if (url.pathname.startsWith('/api/')) {
+        const origin = req.headers.origin;
+        if (origin && !opts.allowAnyHost && !allowedHost(origin.replace(/^https?:\/\//, ''))) bad('Origin tidak diizinkan', 403);
+        if (req.method !== 'GET' && req.headers['x-pgm'] !== '1') bad('Permintaan tidak sah', 403);
+        const route = routes.map((r) => ({ r, m: r.re.exec(url.pathname) })).find((x) => x.m && x.r.m === req.method);
+        if (!route) bad('Alamat tidak ditemukan', 404);
+        if (!PUBLIK.has(req.method + ' ' + url.pathname) && !sesiDari(req)) {
+          return sendJson(res, 401, { ok: false, perluLogin: true, error: 'Sesi berakhir. Silakan masuk kembali.' });
+        }
+        const body = req.method === 'GET' || req.method === 'DELETE' ? {} : await readBody(req);
+        const ctx = { cookies: [] };
+        let out;
+        try { out = route.r.h({ params: { ...route.m.groups }, query: url.searchParams, body, req, ctx }); }
+        catch (e) {
+          if (e instanceof HttpError) throw e;
+          if (/constraint|UNIQUE|FOREIGN KEY|CHECK/i.test(String(e.message))) { logErr(e); throw new HttpError(409, 'Data bertabrakan dengan data yang sudah ada, perubahan dibatalkan'); }
+          throw e;
+        }
+        return sendJson(res, 200, out, ctx.cookies);
+      }
+      if (req.method !== 'GET' && req.method !== 'HEAD') bad('Metode tidak didukung', 405);
+      let rel = decodeURIComponent(url.pathname);
+      if (rel === '/') rel = '/index.html';
+      const abs = path.resolve(staticDir, '.' + rel);
+      if (!abs.startsWith(path.resolve(staticDir) + path.sep)) bad('Tidak ditemukan', 404);
+      if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) bad('Tidak ditemukan', 404);
+      const buf = fs.readFileSync(abs);
+      res.writeHead(200, { ...baseHeaders, 'Content-Type': MIME[path.extname(abs).toLowerCase()] || 'application/octet-stream', 'Content-Length': buf.length });
+      res.end(req.method === 'HEAD' ? undefined : buf);
+    } catch (e) {
+      const status = e instanceof HttpError ? e.status : 500;
+      if (status === 500) logErr(e);
+      try { sendJson(res, status, { ok: false, error: status === 500 ? 'Terjadi kesalahan di server. Data tidak berubah.' : e.message }); } catch { /* koneksi putus */ }
+    }
+  });
+
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(opts.port ?? 0, opts.host || '127.0.0.1', () => {
+      port = server.address().port;
+      resolve({
+        port, url: `http://127.0.0.1:${port}`, dataDir, dbFile, backupDir, engine: s.engine, warning,
+        backupNow: (reason = 'manual') => backupNow(s, backupDir, reason),
+        close: () => new Promise((r) => {
+          if (closed) return r();
+          closed = true; clearInterval(timer);
+          server.close(() => { s.close(); r(); });
+          if (server.closeAllConnections) server.closeAllConnections();
+        }),
+      });
+    });
+  });
+}
+
+module.exports = { start, importState, getState };
+
+if (require.main === module) {
+  const port = Number(process.env.PORT || 3210);
+  start({ port }).then((srv) => {
+    console.log(`Penilaian Guru Mapel berjalan di ${srv.url}`);
+    console.log(`Database: ${srv.dbFile} (${srv.engine})`);
+    if (srv.warning) console.warn('PERINGATAN: ' + srv.warning);
+    const stop = () => srv.close().then(() => process.exit(0));
+    process.on('SIGINT', stop); process.on('SIGTERM', stop);
+  }).catch((e) => { console.error('Gagal memulai server:', e.message); process.exit(1); });
+}
