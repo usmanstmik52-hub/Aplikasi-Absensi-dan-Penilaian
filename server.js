@@ -12,7 +12,7 @@ const { openStore, backupNow, listBackups } = require('./db');
 
 const VERSI = require('./package.json').version;
 const JENIS = ['fm', 'sm', 'st', 'sa'];
-const STATUS = ['H', 'S', 'I', 'A'];
+const STATUS = ['H', 'S', 'I', 'A', 'B']; // Hadir, Sakit, Izin, Alfa, Bolos
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.json': 'application/json' };
 
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }

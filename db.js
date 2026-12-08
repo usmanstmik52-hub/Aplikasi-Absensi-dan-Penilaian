@@ -59,7 +59,7 @@ CREATE TABLE absensi(
   ajar_id TEXT NOT NULL REFERENCES ajar(id) ON DELETE CASCADE,
   tgl TEXT NOT NULL CHECK(tgl ${DATE_CHECK}),
   siswa_id TEXT NOT NULL REFERENCES siswa(id) ON DELETE CASCADE,
-  status TEXT NOT NULL CHECK(status IN ('H','S','I','A')),
+  status TEXT NOT NULL CHECK(status IN ('H','S','I','A','B')),
   PRIMARY KEY(ajar_id, tgl, siswa_id));
 `;
 
@@ -95,9 +95,23 @@ class Store {
         const ins = (k, val) => this.run('INSERT OR IGNORE INTO pengaturan(k,v) VALUES(?,?)', k, String(val));
         ins('tahun', d.tahun); ins('semester', d.semester); ins('kkm', 75);
         ins('bobot_fm', 20); ins('bobot_sm', 30); ins('bobot_st', 20); ins('bobot_sa', 30);
-        this.db.exec('PRAGMA user_version=1');
+        this.db.exec('PRAGMA user_version=2');
       });
-    } else if (v > 1) {
+    } else if (v === 1) {
+      // v2: status absensi bertambah 'B' (bolos). SQLite tidak bisa mengubah CHECK, jadi tabel dibangun ulang.
+      this.tx(() => {
+        this.db.exec(`CREATE TABLE absensi_baru(
+  ajar_id TEXT NOT NULL REFERENCES ajar(id) ON DELETE CASCADE,
+  tgl TEXT NOT NULL CHECK(tgl ${DATE_CHECK}),
+  siswa_id TEXT NOT NULL REFERENCES siswa(id) ON DELETE CASCADE,
+  status TEXT NOT NULL CHECK(status IN ('H','S','I','A','B')),
+  PRIMARY KEY(ajar_id, tgl, siswa_id));
+INSERT INTO absensi_baru(ajar_id,tgl,siswa_id,status) SELECT ajar_id,tgl,siswa_id,status FROM absensi;
+DROP TABLE absensi;
+ALTER TABLE absensi_baru RENAME TO absensi;`);
+        this.db.exec('PRAGMA user_version=2');
+      });
+    } else if (v > 2) {
       throw new Error('Database dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi.');
     }
   }
