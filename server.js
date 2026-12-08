@@ -374,7 +374,7 @@ function start(opts = {}) {
 
   R('GET', '/api/publik', ({ req }) => {
     const a = akun(), masuk = !!(a.nama && sesiDari(req));
-    return { ok: true, terdaftar: !!a.nama, masuk, nama: masuk ? a.nama : '', versi: VERSI, ...tampilan() };
+    return { ok: true, terdaftar: !!a.nama, masuk, nama: masuk ? a.nama : '', guru: masuk ? getP('tampil_guru') : '', versi: VERSI, ...tampilan() };
   });
   R('POST', '/api/daftar', ({ body: b, ctx }) => {
     const out = s.tx(() => {
@@ -438,10 +438,15 @@ function start(opts = {}) {
         if (v.length > 80) bad('Nama sekolah terlalu panjang (maksimal 80 karakter)');
         setP('tampil_sekolah', v);
       }
+      if (b.guru !== undefined) {
+        const g = typeof b.guru === 'string' ? b.guru.replace(/\s+/g, ' ').trim() : bad('Nama guru harus berupa teks');
+        if (g.length > 80) bad('Nama guru terlalu panjang (maksimal 80 karakter)');
+        setP('tampil_guru', g);
+      }
       if (b.logo === null) s.run("DELETE FROM pengaturan WHERE k='tampil_logo'");
       else if (b.logo !== undefined) setP('tampil_logo', cleanLogo(b.logo));
     });
-    return { ok: true, ...tampilan() };
+    return { ok: true, ...tampilan(), guru: getP('tampil_guru') };
   });
 
   R('GET', '/api/ping', () => ({ ok: true }));
