@@ -86,7 +86,30 @@ test('database dibuka ulang: skema dan data utuh, versi skema tercatat', () => {
   base(s); s.close();
   ({ store: s } = openStore(dir));
   assert.equal(s.get('SELECT COUNT(*) n FROM siswa').n, 2);
-  assert.equal(Object.values(s.get('PRAGMA user_version'))[0], 1);
+  assert.equal(Object.values(s.get('PRAGMA user_version'))[0], 2);
   assert.equal(Object.values(s.get('PRAGMA foreign_keys'))[0], 1);
+  s.close();
+});
+
+test('migrasi v1 ke v2: data absensi lama utuh dan status Bolos (B) bisa disimpan', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pgm-db-'));
+  let { store: s } = openStore(dir);
+  base(s);
+  s.run("INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES('a','2026-08-01','s1','H')");
+  s.run("INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES('a','2026-08-01','s2','A')");
+  // ubah menjadi bentuk database versi 1 (CHECK status tanpa 'B')
+  s.db.exec(`DROP TABLE absensi;
+CREATE TABLE absensi(ajar_id TEXT NOT NULL REFERENCES ajar(id) ON DELETE CASCADE, tgl TEXT NOT NULL, siswa_id TEXT NOT NULL REFERENCES siswa(id) ON DELETE CASCADE, status TEXT NOT NULL CHECK(status IN ('H','S','I','A')), PRIMARY KEY(ajar_id, tgl, siswa_id));
+INSERT INTO absensi VALUES('a','2026-08-01','s1','H');
+INSERT INTO absensi VALUES('a','2026-08-01','s2','A');
+PRAGMA user_version=1;`);
+  fails(() => s.run("INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES('a','2026-08-02','s1','B')"), /CHECK/i);
+  s.close();
+  ({ store: s } = openStore(dir));
+  assert.equal(Object.values(s.get('PRAGMA user_version'))[0], 2);
+  assert.deepEqual(s.all('SELECT siswa_id,status FROM absensi ORDER BY siswa_id').map((r) => [r.siswa_id, r.status]), [['s1', 'H'], ['s2', 'A']]);
+  s.run("INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES('a','2026-08-02','s1','B')");
+  fails(() => s.run("INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES('a','2026-08-02','s2','Z')"), /CHECK/i);
+  fails(() => s.run("INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES('a','2026-08-02','s1','H')"), /UNIQUE/i);
   s.close();
 });

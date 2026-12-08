@@ -461,3 +461,18 @@ test('nama guru: tersimpan, hanya tampil setelah masuk, divalidasi', async () =>
   jar.cookie = sesi;
   await srv.close();
 });
+
+test('absensi: status Bolos (B) diterima, tersimpan, dan ikut cadangan-pemulihan', async () => {
+  const { srv, api } = await boot();
+  const { a, sis } = await seed(api);
+  const tgl = '2026-08-04';
+  assert.equal((await api('PUT', '/api/absensi', { aj: a, tgl, status: { [sis[0]]: 'H', [sis[1]]: 'B', [sis[2]]: 'A' } })).status, 200);
+  let st = (await api('GET', '/api/state')).state;
+  assert.deepEqual(st.absen[0].status, { [sis[0]]: 'H', [sis[1]]: 'B', [sis[2]]: 'A' });
+  assert.equal((await api('PUT', '/api/absensi', { aj: a, tgl, status: { [sis[0]]: 'b' } })).status, 400, 'huruf kecil ditolak');
+  const r = await api('POST', '/api/restore', { state: st });
+  assert.equal(r.status, 200);
+  st = (await api('GET', '/api/state')).state;
+  assert.equal(Object.values(st.absen[0].status).filter((v) => v === 'B').length, 1, 'status B bertahan setelah pemulihan');
+  await srv.close();
+});
