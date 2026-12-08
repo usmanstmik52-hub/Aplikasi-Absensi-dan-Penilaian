@@ -86,12 +86,12 @@ test('database dibuka ulang: skema dan data utuh, versi skema tercatat', () => {
   base(s); s.close();
   ({ store: s } = openStore(dir));
   assert.equal(s.get('SELECT COUNT(*) n FROM siswa').n, 2);
-  assert.equal(Object.values(s.get('PRAGMA user_version'))[0], 2);
+  assert.equal(Object.values(s.get('PRAGMA user_version'))[0], 3);
   assert.equal(Object.values(s.get('PRAGMA foreign_keys'))[0], 1);
   s.close();
 });
 
-test('migrasi v1 ke v2: data absensi lama utuh dan status Bolos (B) bisa disimpan', () => {
+test('migrasi v1 ke v3: data absensi lama utuh dan status Bolos (B) bisa disimpan', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pgm-db-'));
   let { store: s } = openStore(dir);
   base(s);
@@ -106,10 +106,28 @@ PRAGMA user_version=1;`);
   fails(() => s.run("INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES('a','2026-08-02','s1','B')"), /CHECK/i);
   s.close();
   ({ store: s } = openStore(dir));
-  assert.equal(Object.values(s.get('PRAGMA user_version'))[0], 2);
+  assert.equal(Object.values(s.get('PRAGMA user_version'))[0], 3);
   assert.deepEqual(s.all('SELECT siswa_id,status FROM absensi ORDER BY siswa_id').map((r) => [r.siswa_id, r.status]), [['s1', 'H'], ['s2', 'A']]);
   s.run("INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES('a','2026-08-02','s1','B')");
   fails(() => s.run("INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES('a','2026-08-02','s2','Z')"), /CHECK/i);
   fails(() => s.run("INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES('a','2026-08-02','s1','H')"), /UNIQUE/i);
+  s.close();
+});
+
+test('migrasi v2 ke v3: tabel rekap manual dan poin pengurangan default tersedia, data lama utuh', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pgm-db-'));
+  let { store: s } = openStore(dir);
+  base(s);
+  s.run("INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES('a','2026-08-01','s1','B')");
+  // ubah menjadi bentuk database versi 2 (belum ada tabel manual dan poin)
+  s.db.exec("DROP TABLE absensi_manual; DELETE FROM pengaturan WHERE k LIKE 'poin_%'; PRAGMA user_version=2;");
+  s.close();
+  ({ store: s } = openStore(dir));
+  assert.equal(Object.values(s.get('PRAGMA user_version'))[0], 3);
+  assert.equal(s.all('SELECT status FROM absensi').length, 1);
+  const p = Object.fromEntries(s.all("SELECT k,v FROM pengaturan WHERE k LIKE 'poin_%'").map((r) => [r.k, r.v]));
+  assert.deepEqual(p, { poin_h: '0', poin_s: '0', poin_i: '1', poin_a: '5', poin_b: '5' });
+  s.run("INSERT INTO absensi_manual(ajar_id,siswa_id,h,s,i,a,b) VALUES('a','s1',20,1,2,0,1)");
+  fails(() => s.run("INSERT INTO absensi_manual(ajar_id,siswa_id,h) VALUES('a','s2',-1)"), /CHECK/i);
   s.close();
 });

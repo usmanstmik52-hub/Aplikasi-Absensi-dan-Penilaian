@@ -157,7 +157,7 @@ const step = async (name, fn) => { try { await fn(); passed++; console.log('  ok
     const rec = st.absen.filter((x) => x.aj === 'a1');
     const hitung = (k) => rec.filter((x) => x.status[sid] === k).length;
     const cells = (await row.locator('td').allInnerTexts()).map((t) => t.trim());
-    assert.equal(Number(cells[7]), hitung('H')); assert.equal(Number(cells[8]), hitung('S')); assert.equal(Number(cells[9]), hitung('I')); assert.equal(Number(cells[10]), hitung('A'));
+    assert.equal(Number(cells[9]), hitung('H')); assert.equal(Number(cells[10]), hitung('S')); assert.equal(Number(cells[11]), hitung('I')); assert.equal(Number(cells[12]), hitung('A'));
   });
 
   await step('hapus semua data (butuh ketik HAPUS), lalu impor Excel siswa asli', async () => {

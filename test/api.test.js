@@ -476,3 +476,36 @@ test('absensi: status Bolos (B) diterima, tersimpan, dan ikut cadangan-pemulihan
   assert.equal(Object.values(st.absen[0].status).filter((v) => v === 'B').length, 1, 'status B bertahan setelah pemulihan');
   await srv.close();
 });
+
+test('kehadiran manual dan poin pengurangan: tersimpan, divalidasi, ikut pemulihan', async () => {
+  const { srv, api } = await boot();
+  const { a, sis } = await seed(api);
+  let st = (await api('GET', '/api/state')).state;
+  assert.deepEqual(st.poin, { H: 0, S: 0, I: 1, A: 5, B: 5 }, 'poin bawaan');
+  assert.deepEqual(st.absenM, []);
+  const r = await api('PUT', '/api/absen-manual', { aj: a, rows: [{ siswa: sis[0], H: 40, S: 2, I: 3, A: 1, B: 0 }, { siswa: sis[1], H: '38', S: '', I: 0, A: 0, B: 2 }] });
+  assert.equal(r.status, 200);
+  st = (await api('GET', '/api/state')).state;
+  assert.deepEqual(st.absenM.find((x) => x.siswa === sis[0]), { aj: a, siswa: sis[0], H: 40, S: 2, I: 3, A: 1, B: 0 });
+  assert.equal(st.absenM.find((x) => x.siswa === sis[1]).H, 38, 'teks angka diterima');
+  assert.equal((await api('PUT', '/api/absen-manual', { aj: a, rows: [{ siswa: sis[0], H: -1 }] })).status, 400, 'negatif ditolak');
+  assert.equal((await api('PUT', '/api/absen-manual', { aj: a, rows: [{ siswa: sis[0], H: 1.5 }] })).status, 400, 'pecahan ditolak');
+  assert.equal((await api('PUT', '/api/absen-manual', { aj: a, rows: [{ siswa: 'bukan-siswa', H: 1 }] })).status, 400, 'siswa asing ditolak');
+  // semua nol menghapus baris
+  await api('PUT', '/api/absen-manual', { aj: a, rows: [{ siswa: sis[1], H: 0, S: 0, I: 0, A: 0, B: 0 }] });
+  st = (await api('GET', '/api/state')).state;
+  assert.equal(st.absenM.some((x) => x.siswa === sis[1]), false);
+  // poin pengurangan
+  const pg = (poin) => api('PUT', '/api/pengaturan', { tahun: st.tahun, semester: st.semester, kkm: st.kkm, bobot: st.bobot, poin });
+  assert.equal((await pg({ H: 0, S: 0, I: 2, A: 3, B: 4 })).status, 200);
+  assert.equal((await pg({ H: 0, S: 0, I: -1, A: 3, B: 4 })).status, 400, 'poin negatif ditolak');
+  st = (await api('GET', '/api/state')).state;
+  assert.deepEqual(st.poin, { H: 0, S: 0, I: 2, A: 3, B: 4 });
+  // pemulihan membawa serta rekap manual dan poin
+  assert.equal((await api('POST', '/api/restore', { state: st })).status, 200);
+  const st2 = (await api('GET', '/api/state')).state;
+  assert.deepEqual(st2.poin, st.poin);
+  assert.equal(st2.absenM.length, 1);
+  assert.equal(st2.absenM[0].H, 40);
+  await srv.close();
+});
