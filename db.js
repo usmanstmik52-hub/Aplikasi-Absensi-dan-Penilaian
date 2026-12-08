@@ -63,6 +63,18 @@ CREATE TABLE absensi(
   PRIMARY KEY(ajar_id, tgl, siswa_id));
 `;
 
+const MANUAL_SQL = `CREATE TABLE IF NOT EXISTS absensi_manual(
+  ajar_id TEXT NOT NULL REFERENCES ajar(id) ON DELETE CASCADE,
+  siswa_id TEXT NOT NULL REFERENCES siswa(id) ON DELETE CASCADE,
+  h INTEGER NOT NULL DEFAULT 0 CHECK(h BETWEEN 0 AND 999),
+  s INTEGER NOT NULL DEFAULT 0 CHECK(s BETWEEN 0 AND 999),
+  i INTEGER NOT NULL DEFAULT 0 CHECK(i BETWEEN 0 AND 999),
+  a INTEGER NOT NULL DEFAULT 0 CHECK(a BETWEEN 0 AND 999),
+  b INTEGER NOT NULL DEFAULT 0 CHECK(b BETWEEN 0 AND 999),
+  PRIMARY KEY(ajar_id, siswa_id));
+`;
+const POIN_DEFAULT = { poin_h: 0, poin_s: 0, poin_i: 1, poin_a: 5, poin_b: 5 };
+
 const pad = (n) => String(n).padStart(2, '0');
 function stamp(d = new Date()) {
   return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
@@ -87,17 +99,22 @@ class Store {
     this.migrate();
   }
   migrate() {
-    const v = Number(Object.values(this.get('PRAGMA user_version'))[0]);
+    let v = Number(Object.values(this.get('PRAGMA user_version'))[0]);
+    if (v > 3) throw new Error('Database dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi.');
+    const ins = (k, val) => this.run('INSERT OR IGNORE INTO pengaturan(k,v) VALUES(?,?)', k, String(val));
     if (v === 0) {
       this.tx(() => {
         this.db.exec(SCHEMA);
+        this.db.exec(MANUAL_SQL);
         const d = defaultTahun();
-        const ins = (k, val) => this.run('INSERT OR IGNORE INTO pengaturan(k,v) VALUES(?,?)', k, String(val));
         ins('tahun', d.tahun); ins('semester', d.semester); ins('kkm', 75);
         ins('bobot_fm', 20); ins('bobot_sm', 30); ins('bobot_st', 20); ins('bobot_sa', 30);
-        this.db.exec('PRAGMA user_version=2');
+        Object.entries(POIN_DEFAULT).forEach(([k, val]) => ins(k, val));
+        this.db.exec('PRAGMA user_version=3');
       });
-    } else if (v === 1) {
+      return;
+    }
+    if (v === 1) {
       // v2: status absensi bertambah 'B' (bolos). SQLite tidak bisa mengubah CHECK, jadi tabel dibangun ulang.
       this.tx(() => {
         this.db.exec(`CREATE TABLE absensi_baru(
@@ -111,8 +128,15 @@ DROP TABLE absensi;
 ALTER TABLE absensi_baru RENAME TO absensi;`);
         this.db.exec('PRAGMA user_version=2');
       });
-    } else if (v > 2) {
-      throw new Error('Database dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi.');
+      v = 2;
+    }
+    if (v === 2) {
+      // v3: rekap kehadiran manual per siswa + pengaturan poin pengurangan nilai per status absensi.
+      this.tx(() => {
+        this.db.exec(MANUAL_SQL);
+        Object.entries(POIN_DEFAULT).forEach(([k, val]) => ins(k, val));
+        this.db.exec('PRAGMA user_version=3');
+      });
     }
   }
   stmt(sql) {

@@ -133,8 +133,12 @@ function getState(s) {
     rec.status[r.siswa_id] = r.status;
   });
   const p = Object.fromEntries(s.all('SELECT k,v FROM pengaturan').map((r) => [r.k, r.v]));
+  const poin = (k, dflt) => { const n = Number(p['poin_' + k.toLowerCase()]); return isFinite(n) && n >= 0 ? n : dflt; };
+  const absenM = s.all('SELECT ajar_id,siswa_id,h,s,i,a,b FROM absensi_manual WHERE h+s+i+a+b>0 ORDER BY rowid').map((r) => ({ aj: r.ajar_id, siswa: r.siswa_id, H: r.h, S: r.s, I: r.i, A: r.a, B: r.b }));
   return {
     tahun: p.tahun, semester: p.semester, kkm: Number(p.kkm),
+    poin: { H: poin('H', 0), S: poin('S', 0), I: poin('I', 1), A: poin('A', 5), B: poin('B', 5) },
+    absenM,
     bobot: { fm: Number(p.bobot_fm), sm: Number(p.bobot_sm), st: Number(p.bobot_st), sa: Number(p.bobot_sa) },
     kelas: s.all('SELECT id,nama FROM kelas ORDER BY rowid').map((r) => ({ id: r.id, nama: r.nama })),
     mapel,
@@ -186,7 +190,7 @@ const ajarAda = (s, id) => s.get('SELECT id,kelas_id,mapel_id FROM ajar WHERE id
 
 /* ---------- pemulihan / impor seluruh data ---------- */
 function wipe(s) {
-  ['absensi', 'nilai', 'penilaian_cp', 'penilaian', 'ajar', 'siswa', 'cp', 'mapel', 'kelas'].forEach((t) => s.run(`DELETE FROM ${t}`));
+  ['absensi_manual', 'absensi', 'nilai', 'penilaian_cp', 'penilaian', 'ajar', 'siswa', 'cp', 'mapel', 'kelas'].forEach((t) => s.run(`DELETE FROM ${t}`));
 }
 function importState(s, st) {
   if (!st || typeof st !== 'object' || Array.isArray(st)) bad('Isi cadangan tidak valid');
@@ -281,7 +285,14 @@ function importState(s, st) {
       s.run('INSERT OR IGNORE INTO absensi(ajar_id,tgl,siswa_id,status) VALUES(?,?,?,?)', aid, r.tgl, ns, stt);
     }
   }
+  for (const r of Array.isArray(st.absenM) ? st.absenM : []) {
+    const aid = amap.get(String(r && r.aj)), info = aInfo.get(aid), ns = smap.get(String(r && r.siswa));
+    if (!info || !ns || sKelas.get(ns) !== info.kid) { W('Satu rekap kehadiran manual tidak valid dilewati'); continue; }
+    const v = ['H', 'S', 'I', 'A', 'B'].map((k) => { const n = Number(r[k]); return Number.isInteger(n) && n >= 0 && n <= 999 ? n : 0; });
+    if (v.some((n) => n > 0)) s.run('INSERT OR REPLACE INTO absensi_manual(ajar_id,siswa_id,h,s,i,a,b) VALUES(?,?,?,?,?,?,?)', aid, ns, ...v);
+  }
   const set = (k, v) => s.run('INSERT INTO pengaturan(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, String(v));
+  for (const k of ['H', 'S', 'I', 'A', 'B']) { const n = Number(st.poin && st.poin[k]); if (isFinite(n) && n >= 0 && n <= 100) set('poin_' + k.toLowerCase(), n); }
   if (typeof st.tahun === 'string' && st.tahun.trim()) set('tahun', st.tahun.trim().slice(0, 20));
   if (typeof st.semester === 'string' && st.semester.trim()) set('semester', st.semester.trim().slice(0, 20));
   const kkm = Number(st.kkm); if (isFinite(kkm) && kkm >= 0 && kkm <= 100) set('kkm', kkm);
@@ -459,10 +470,12 @@ function start(opts = {}) {
     const kkm = numRange(b.kkm, 'KKM', 0, 100);
     const bb = b.bobot || {};
     const bobot = Object.fromEntries(['fm', 'sm', 'st', 'sa'].map((k) => [k, numRange(bb[k], 'Bobot', 0, 100)]));
+    const poin = b.poin === undefined ? null : Object.fromEntries(['H', 'S', 'I', 'A', 'B'].map((k) => [k, numRange(b.poin && b.poin[k], 'Poin pengurangan', 0, 100)]));
     s.tx(() => {
       const set = (k, v) => s.run('INSERT INTO pengaturan(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, String(v));
       set('tahun', tahun); set('semester', semester); set('kkm', kkm);
       Object.entries(bobot).forEach(([k, v]) => set('bobot_' + k, v));
+      if (poin) Object.entries(poin).forEach(([k, v]) => set('poin_' + k.toLowerCase(), v));
     });
     return withState();
   });
@@ -652,6 +665,29 @@ function start(opts = {}) {
       }
       for (const [sid, st] of entries) {
         s.run('INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES(?,?,?,?) ON CONFLICT(ajar_id,tgl,siswa_id) DO UPDATE SET status=excluded.status', aj.id, tgl, sid, st);
+      }
+      s.run('UPDATE ajar SET done=0 WHERE id=?', aj.id);
+    });
+    return withState();
+  });
+  R('PUT', '/api/absen-manual', ({ body: b }) => {
+    s.tx(() => {
+      const aj = ajarAda(s, b.aj);
+      if (!Array.isArray(b.rows)) bad('Data kehadiran manual tidak valid');
+      if (b.rows.length > 2000) bad('Terlalu banyak data');
+      const sis = new Set(s.all('SELECT id FROM siswa WHERE kelas_id=?', aj.kelas_id).map((r) => r.id));
+      const rows = b.rows.map((r) => {
+        if (!r || typeof r !== 'object' || !sis.has(r.siswa)) bad('Ada siswa yang bukan anggota kelas ini');
+        const v = ['H', 'S', 'I', 'A', 'B'].map((k) => {
+          const n = r[k] === '' || r[k] == null ? 0 : Number(r[k]);
+          if (!Number.isInteger(n) || n < 0 || n > 999) bad('Jumlah kehadiran harus bilangan bulat 0 sampai 999');
+          return n;
+        });
+        return [r.siswa, v];
+      });
+      for (const [sid, v] of rows) {
+        if (v.every((n) => n === 0)) s.run('DELETE FROM absensi_manual WHERE ajar_id=? AND siswa_id=?', aj.id, sid);
+        else s.run('INSERT OR REPLACE INTO absensi_manual(ajar_id,siswa_id,h,s,i,a,b) VALUES(?,?,?,?,?,?,?)', aj.id, sid, ...v);
       }
       s.run('UPDATE ajar SET done=0 WHERE id=?', aj.id);
     });
