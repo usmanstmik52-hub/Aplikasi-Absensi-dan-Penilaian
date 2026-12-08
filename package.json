@@ -13,7 +13,7 @@
     "test": "node --disable-warning=ExperimentalWarning --test test/api.test.js test/db.test.js",
     "selftest": "electron . --selftest",
     "dist": "electron-builder",
-    "dist:win": "electron-builder --win --publish never",
+    "dist:win": "electron-builder --win --publish never"
   },
   "devDependencies": {
     "electron": "^45.6.1",
