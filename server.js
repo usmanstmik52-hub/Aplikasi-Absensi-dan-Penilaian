@@ -8,7 +8,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { isiTahunCp, openStore, backupNow, listBackups } = require('./db');
+const { defaultTahun, isiTahunCp, openStore, backupNow, listBackups } = require('./db');
 
 const VERSI = require('./package.json').version;
 const JENIS = ['fm', 'sm', 'st', 'sa'];
@@ -546,7 +546,7 @@ function start(opts = {}) {
       if (!s.get('SELECT 1 AS x FROM mapel WHERE id=?', mid)) bad('Mapel tidak ditemukan', 404);
       const nama = cleanName(b.nama, 'Nama CP', 200);
       const smt = b.smt === undefined ? 1 : cekSmt(b.smt);
-      const ta = cekTa(b.ta);
+      const ta = b.ta === undefined ? Number(defaultTahun().tahun.slice(0, 4)) : cekTa(b.ta);
       const n = s.get('SELECT COUNT(*) AS n FROM cp WHERE mapel_id=? AND ta=? AND smt IN (0,?)', mid, ta, smt).n;
       let kode = b.kode ? cleanName(b.kode, 'Kode CP', 30) : '';
       if (!kode) {

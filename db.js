@@ -166,7 +166,7 @@ ALTER TABLE absensi_baru RENAME TO absensi;`);
     if (v === 3) {
       // v4: CP per semester. smt: 1 = Ganjil, 2 = Genap, 0 = keduanya (ditentukan dari tanggal penilaian yang memakainya).
       this.tx(() => {
-        this.db.exec('ALTER TABLE cp ADD COLUMN smt INTEGER NOT NULL DEFAULT 1 CHECK(smt IN (0,1,2))');
+        this.tambahKolomCp('smt', 'INTEGER NOT NULL DEFAULT 1 CHECK(smt IN (0,1,2))');
         const pakai = (op) => `SELECT pc.cp_id FROM penilaian_cp pc JOIN penilaian p ON p.id=pc.penilaian_id WHERE CAST(substr(p.tgl,6,2) AS INTEGER) ${op}`;
         this.db.exec(`UPDATE cp SET smt=2 WHERE id IN (${pakai('<7')})`);
         this.db.exec(`UPDATE cp SET smt=0 WHERE smt=2 AND id IN (${pakai('>=7')})`);
@@ -177,11 +177,14 @@ ALTER TABLE absensi_baru RENAME TO absensi;`);
     if (v === 4) {
       // v5: CP per tahun ajaran (ta = tahun awal, mis. 2026 untuk 2026/2027).
       this.tx(() => {
-        this.db.exec('ALTER TABLE cp ADD COLUMN ta INTEGER NOT NULL DEFAULT 0');
+        this.tambahKolomCp('ta', 'INTEGER NOT NULL DEFAULT 0');
         isiTahunCp(this);
         this.db.exec('PRAGMA user_version=5');
       });
     }
+  }
+  tambahKolomCp(nama, tipe) {
+    if (!this.all('PRAGMA table_info(cp)').some((c) => c.name === nama)) this.db.exec(`ALTER TABLE cp ADD COLUMN ${nama} ${tipe}`);
   }
   stmt(sql) {
     let s = this.cache.get(sql);
