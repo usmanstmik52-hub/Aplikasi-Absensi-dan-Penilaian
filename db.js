@@ -66,6 +66,26 @@ CREATE TABLE absensi(
   PRIMARY KEY(ajar_id, tgl, siswa_id));
 `;
 
+const WALI_SQL = `CREATE TABLE IF NOT EXISTS wali_kelas(
+  ta INTEGER PRIMARY KEY,
+  kelas_id TEXT NOT NULL REFERENCES kelas(id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS wali_rekap(
+  siswa_id TEXT NOT NULL REFERENCES siswa(id) ON DELETE CASCADE,
+  ta INTEGER NOT NULL,
+  smt INTEGER NOT NULL CHECK(smt IN (1,2)),
+  s INTEGER NOT NULL DEFAULT 0 CHECK(s BETWEEN 0 AND 999),
+  i INTEGER NOT NULL DEFAULT 0 CHECK(i BETWEEN 0 AND 999),
+  a INTEGER NOT NULL DEFAULT 0 CHECK(a BETWEEN 0 AND 999),
+  catatan TEXT NOT NULL DEFAULT '',
+  langgar INTEGER NOT NULL DEFAULT 0 CHECK(langgar BETWEEN 0 AND 999),
+  bolos INTEGER NOT NULL DEFAULT 0 CHECK(bolos BETWEEN 0 AND 999),
+  PRIMARY KEY(siswa_id, ta, smt));
+CREATE TABLE IF NOT EXISTS riwayat_kelas(
+  siswa_id TEXT NOT NULL REFERENCES siswa(id) ON DELETE CASCADE,
+  ta INTEGER NOT NULL,
+  kelas_id TEXT NOT NULL REFERENCES kelas(id) ON DELETE CASCADE,
+  PRIMARY KEY(siswa_id, ta));
+`;
 const MANUAL_SQL = `CREATE TABLE IF NOT EXISTS absensi_manual(
   ajar_id TEXT NOT NULL REFERENCES ajar(id) ON DELETE CASCADE,
   siswa_id TEXT NOT NULL REFERENCES siswa(id) ON DELETE CASCADE,
@@ -119,23 +139,25 @@ class Store {
   }
   migrate() {
     let v = Number(Object.values(this.get('PRAGMA user_version'))[0]);
-    if (v > 5) throw new Error('Database dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi.');
+    if (v > 8) throw new Error('Database dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi.');
     const ins = (k, val) => this.run('INSERT OR IGNORE INTO pengaturan(k,v) VALUES(?,?)', k, String(val));
     if (v === 0) {
       this.tx(() => {
         this.db.exec(SCHEMA);
         this.db.exec(MANUAL_SQL);
+        this.db.exec(WALI_SQL);
         const d = defaultTahun();
         ins('tahun', d.tahun); ins('semester', d.semester); ins('kkm', 75);
         ins('bobot_fm', 20); ins('bobot_sm', 30); ins('bobot_st', 20); ins('bobot_sa', 30);
         Object.entries(POIN_DEFAULT).forEach(([k, val]) => ins(k, val));
-        this.db.exec('PRAGMA user_version=5');
+        this.db.exec('PRAGMA user_version=8');
       });
       return;
     }
-    if (v < 5) {
-      // Salinan database sebelum diubah ke versi 5.
-      const salinan = this.file.replace(/\.db$/, '') + '.sebelum-v5.db';
+    if (v < 8) {
+      // Salinan database sebelum diubah ke versi 8.
+      /* eslint-disable-next-line */
+      const salinan = this.file.replace(/\.db$/, '') + '.sebelum-v8.db';
       if (!fs.existsSync(salinan)) this.snapshotTo(salinan);
     }
     if (v === 1) {
@@ -180,6 +202,30 @@ ALTER TABLE absensi_baru RENAME TO absensi;`);
         this.tambahKolomCp('ta', 'INTEGER NOT NULL DEFAULT 0');
         isiTahunCp(this);
         this.db.exec('PRAGMA user_version=5');
+      });
+      v = 5;
+    }
+    if (v === 5) {
+      // v6: mode wali kelas (wali kelas per tahun ajaran, ketidakhadiran dan catatan per semester, riwayat kenaikan kelas).
+      this.tx(() => {
+        this.db.exec(WALI_SQL);
+        this.db.exec('PRAGMA user_version=6');
+      });
+      v = 6;
+    }
+    if (v === 6) {
+      // v7: jumlah pelanggaran tata tertib per siswa per semester (untuk catatan wali kelas).
+      this.tx(() => {
+        if (!this.all('PRAGMA table_info(wali_rekap)').some((c) => c.name === 'langgar')) this.db.exec('ALTER TABLE wali_rekap ADD COLUMN langgar INTEGER NOT NULL DEFAULT 0 CHECK(langgar BETWEEN 0 AND 999)');
+        this.db.exec('PRAGMA user_version=7');
+      });
+      v = 7;
+    }
+    if (v === 7) {
+      // v8: jumlah bolos (pelanggaran berat) dipisah dari alpa.
+      this.tx(() => {
+        if (!this.all('PRAGMA table_info(wali_rekap)').some((c) => c.name === 'bolos')) this.db.exec('ALTER TABLE wali_rekap ADD COLUMN bolos INTEGER NOT NULL DEFAULT 0 CHECK(bolos BETWEEN 0 AND 999)');
+        this.db.exec('PRAGMA user_version=8');
       });
     }
   }

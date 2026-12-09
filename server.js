@@ -146,6 +146,9 @@ function getState(s) {
     ajar: s.all('SELECT id,kelas_id,mapel_id,done FROM ajar ORDER BY rowid').map((r) => ({ id: r.id, kelas: r.kelas_id, mapel: r.mapel_id, done: !!r.done })),
     log,
     absen: [...abMap.values()],
+    wali: s.all('SELECT ta,kelas_id FROM wali_kelas ORDER BY ta').map((r) => ({ ta: r.ta, kelas: r.kelas_id })),
+    riwayat: s.all('SELECT siswa_id,ta,kelas_id FROM riwayat_kelas ORDER BY ta').map((r) => ({ siswa: r.siswa_id, ta: r.ta, kelas: r.kelas_id })),
+    wrekap: s.all('SELECT siswa_id,ta,smt,s,i,a,langgar,bolos,catatan FROM wali_rekap ORDER BY rowid').map((r) => ({ siswa: r.siswa_id, ta: r.ta, smt: r.smt, S: r.s, I: r.i, A: r.a, P: r.langgar, B: r.bolos, catatan: r.catatan })),
   };
 }
 
@@ -190,7 +193,7 @@ const ajarAda = (s, id) => s.get('SELECT id,kelas_id,mapel_id FROM ajar WHERE id
 
 /* ---------- pemulihan / impor seluruh data ---------- */
 function wipe(s) {
-  ['absensi_manual', 'absensi', 'nilai', 'penilaian_cp', 'penilaian', 'ajar', 'siswa', 'cp', 'mapel', 'kelas'].forEach((t) => s.run(`DELETE FROM ${t}`));
+  ['wali_rekap', 'riwayat_kelas', 'wali_kelas', 'absensi_manual', 'absensi', 'nilai', 'penilaian_cp', 'penilaian', 'ajar', 'siswa', 'cp', 'mapel', 'kelas'].forEach((t) => s.run(`DELETE FROM ${t}`));
 }
 const cekSmt = (v) => ([0, 1, 2].includes(Number(v)) ? Number(v) : bad('Semester CP tidak valid'));
 
@@ -260,6 +263,20 @@ function importState(s, st) {
     const id = take(used.siswa, x.id);
     s.run('INSERT INTO siswa(id,kelas_id,nisn,nama) VALUES(?,?,?,?)', id, kid, nisn, nama);
     smap.set(String(x.id), id); sKelas.set(id, kid);
+  }
+  const taOk = (v) => Number.isInteger(v) && v >= 2000 && v <= 2100;
+  const n999 = (v) => { const n = Number(v); return Number.isInteger(n) && n >= 0 && n <= 999 ? n : 0; };
+  for (const w of Array.isArray(st.wali) ? st.wali : []) {
+    const kid = kmap.get(String(w && w.kelas));
+    if (kid && taOk(w.ta)) s.run('INSERT OR REPLACE INTO wali_kelas(ta,kelas_id) VALUES(?,?)', w.ta, kid);
+  }
+  for (const r of Array.isArray(st.riwayat) ? st.riwayat : []) {
+    const sid = smap.get(String(r && r.siswa)), kid = kmap.get(String(r && r.kelas));
+    if (sid && kid && taOk(r.ta)) s.run('INSERT OR REPLACE INTO riwayat_kelas(siswa_id,ta,kelas_id) VALUES(?,?,?)', sid, r.ta, kid);
+  }
+  for (const r of Array.isArray(st.wrekap) ? st.wrekap : []) {
+    const sid = smap.get(String(r && r.siswa));
+    if (sid && taOk(r.ta) && [1, 2].includes(r.smt)) s.run('INSERT OR REPLACE INTO wali_rekap(siswa_id,ta,smt,s,i,a,langgar,bolos,catatan) VALUES(?,?,?,?,?,?,?,?,?)', sid, r.ta, r.smt, n999(r.S), n999(r.I), n999(r.A), n999(r.P), n999(r.B), String(r.catatan ?? '').slice(0, 1000));
   }
   const amap = new Map(), aKey = new Map(), aInfo = new Map();
   for (const a of st.ajar) {
@@ -596,6 +613,80 @@ function start(opts = {}) {
     return withState();
   });
 
+  // ===== wali kelas =====
+  const cekSmtWali = (v) => ([1, 2].includes(v) ? v : bad('Semester tidak valid'));
+  R('PUT', '/api/wali', ({ body: b }) => {
+    s.tx(() => {
+      const ta = cekTa(b.ta);
+      if (b.kelas == null || b.kelas === '') s.run('DELETE FROM wali_kelas WHERE ta=?', ta);
+      else {
+        mustId(b.kelas, 'Kelas');
+        if (!s.get('SELECT 1 AS x FROM kelas WHERE id=?', b.kelas)) bad('Kelas tidak ditemukan', 404);
+        s.run('INSERT OR REPLACE INTO wali_kelas(ta,kelas_id) VALUES(?,?)', ta, b.kelas);
+      }
+    });
+    return withState();
+  });
+  R('PUT', '/api/wali-rekap', ({ body: b }) => {
+    s.tx(() => {
+      const ta = cekTa(b.ta), smt = cekSmtWali(b.smt);
+      if (!Array.isArray(b.rows) || b.rows.length > 2000) bad('Data wali kelas tidak valid');
+      for (const r of b.rows) {
+        if (!r || typeof r !== 'object' || !s.get('SELECT 1 AS x FROM siswa WHERE id=?', r.siswa)) bad('Siswa tidak ditemukan', 404);
+        const lama = s.get('SELECT s,i,a,langgar,bolos,catatan FROM wali_rekap WHERE siswa_id=? AND ta=? AND smt=?', r.siswa, ta, smt) || { s: 0, i: 0, a: 0, langgar: 0, bolos: 0, catatan: '' };
+        const angka = (v, dflt) => {
+          if (v === undefined) return dflt;
+          const n = v === '' || v === null ? 0 : Number(v);
+          if (!Number.isInteger(n) || n < 0 || n > 999) bad('Jumlah ketidakhadiran harus bilangan bulat 0 sampai 999');
+          return n;
+        };
+        const v = { s: angka(r.S, lama.s), i: angka(r.I, lama.i), a: angka(r.A, lama.a), p: angka(r.P, lama.langgar), b: angka(r.B, lama.bolos), catatan: r.catatan === undefined ? lama.catatan : String(r.catatan ?? '').trim().slice(0, 1000) };
+        if (!v.s && !v.i && !v.a && !v.p && !v.b && !v.catatan) s.run('DELETE FROM wali_rekap WHERE siswa_id=? AND ta=? AND smt=?', r.siswa, ta, smt);
+        else s.run('INSERT OR REPLACE INTO wali_rekap(siswa_id,ta,smt,s,i,a,langgar,bolos,catatan) VALUES(?,?,?,?,?,?,?,?,?)', r.siswa, ta, smt, v.s, v.i, v.a, v.p, v.b, v.catatan);
+      }
+    });
+    return withState();
+  });
+  // Kenaikan kelas: kelas lama dicatat di riwayat_kelas supaya nilai dan absensi tahun itu tetap utuh.
+  R('POST', '/api/kenaikan', ({ body: b }) => {
+    const hasil = s.tx(() => {
+      const ta = cekTa(b.ta);
+      if (!Array.isArray(b.items) || !b.items.length || b.items.length > 2000) bad('Data kenaikan kelas tidak valid');
+      let lulus = null, n = 0;
+      for (const it of b.items) {
+        const sw = it && s.get('SELECT id,nama,kelas_id FROM siswa WHERE id=?', it.siswa);
+        if (!sw) bad('Siswa tidak ditemukan', 404);
+        if (it.aksi === 'tinggal') continue;
+        if (s.get('SELECT 1 AS x FROM riwayat_kelas WHERE siswa_id=? AND ta>=?', sw.id, ta)) bad(`${sw.nama} sudah diproses pada tahun ajaran ini atau sesudahnya`, 409);
+        let tujuan;
+        if (it.aksi === 'lulus') {
+          lulus = lulus || s.get('SELECT id FROM kelas WHERE nama=?', 'Lulus') || { id: (() => { const id = newId(); s.run('INSERT INTO kelas(id,nama) VALUES(?,?)', id, 'Lulus'); return id; })() };
+          tujuan = lulus.id;
+        } else if (it.aksi === 'naik') {
+          mustId(it.kelas, 'Kelas tujuan');
+          if (!s.get('SELECT 1 AS x FROM kelas WHERE id=?', it.kelas)) bad('Kelas tujuan tidak ditemukan', 404);
+          tujuan = it.kelas;
+        } else bad('Aksi kenaikan tidak dikenal');
+        if (tujuan === sw.kelas_id) bad(`Kelas tujuan ${sw.nama} sama dengan kelas sekarang`);
+        s.run('INSERT INTO riwayat_kelas(siswa_id,ta,kelas_id) VALUES(?,?,?)', sw.id, ta, sw.kelas_id);
+        s.run('UPDATE siswa SET kelas_id=? WHERE id=?', tujuan, sw.id);
+        n++;
+      }
+      return n;
+    });
+    return withState({ jumlah: hasil });
+  });
+  R('DELETE', '/api/kenaikan', ({ query }) => {
+    s.tx(() => {
+      const sid = mustId(query.get('siswa'), 'Siswa'), ta = cekTa(Number(query.get('ta')));
+      const r = s.get('SELECT kelas_id FROM riwayat_kelas WHERE siswa_id=? AND ta=?', sid, ta);
+      if (!r) bad('Riwayat kenaikan tidak ditemukan', 404);
+      if (s.get('SELECT 1 AS x FROM riwayat_kelas WHERE siswa_id=? AND ta>?', sid, ta)) bad('Batalkan kenaikan tahun yang lebih baru terlebih dahulu', 409);
+      s.run('UPDATE siswa SET kelas_id=? WHERE id=?', r.kelas_id, sid);
+      s.run('DELETE FROM riwayat_kelas WHERE siswa_id=? AND ta=?', sid, ta);
+    });
+    return withState();
+  });
   R('POST', '/api/siswa/import', ({ body: b }) => {
     if (!Array.isArray(b.rows)) bad('Daftar siswa tidak valid');
     if (b.rows.length > 5000) bad('Maksimal 5000 baris sekali impor');
