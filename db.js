@@ -6,6 +6,7 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 function loadEngine() {
   const errs = [];
@@ -25,7 +26,9 @@ CREATE TABLE cp(
   id TEXT PRIMARY KEY,
   mapel_id TEXT NOT NULL REFERENCES mapel(id) ON DELETE CASCADE,
   kode TEXT NOT NULL DEFAULT '', nama TEXT NOT NULL,
-  isi TEXT NOT NULL DEFAULT '', ok TEXT NOT NULL DEFAULT '', kurang TEXT NOT NULL DEFAULT '');
+  isi TEXT NOT NULL DEFAULT '', ok TEXT NOT NULL DEFAULT '', kurang TEXT NOT NULL DEFAULT '',
+  smt INTEGER NOT NULL DEFAULT 1 CHECK(smt IN (0,1,2)),
+  ta INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE siswa(
   id TEXT PRIMARY KEY,
   kelas_id TEXT NOT NULL REFERENCES kelas(id) ON DELETE CASCADE,
@@ -84,6 +87,22 @@ function defaultTahun(d = new Date()) {
   return m >= 7 ? { tahun: `${y}/${y + 1}`, semester: 'Ganjil' } : { tahun: `${y - 1}/${y}`, semester: 'Genap' };
 }
 
+// Memberi tahun ajaran pada CP yang belum punya (ta=0). CP yang dipakai di beberapa tahun disalin per tahun.
+function isiTahunCp(s) {
+  const TA = (k) => `(CAST(substr(${k},1,4) AS INTEGER) - (CAST(substr(${k},6,2) AS INTEGER) < 7))`;
+  const akhir = s.get('SELECT MAX(tgl) AS t FROM (SELECT tgl FROM penilaian UNION ALL SELECT tgl FROM absensi)').t;
+  const bawaan = akhir ? Number(akhir.slice(0, 4)) - (Number(akhir.slice(5, 7)) < 7 ? 1 : 0) : Number(defaultTahun().tahun.slice(0, 4));
+  for (const c of s.all('SELECT id FROM cp WHERE ta=0')) {
+    const tahun = s.all(`SELECT DISTINCT ${TA('p.tgl')} AS y FROM penilaian_cp pc JOIN penilaian p ON p.id=pc.penilaian_id WHERE pc.cp_id=? ORDER BY y`, c.id).map((r) => r.y);
+    s.run('UPDATE cp SET ta=? WHERE id=?', tahun[0] ?? bawaan, c.id);
+    for (const y of tahun.slice(1)) {
+      const id = crypto.randomBytes(6).toString('hex');
+      s.run('INSERT INTO cp(id,mapel_id,kode,nama,isi,ok,kurang,smt,ta) SELECT ?,mapel_id,kode,nama,isi,ok,kurang,smt,? FROM cp WHERE id=?', id, y, c.id);
+      s.run(`UPDATE penilaian_cp SET cp_id=? WHERE cp_id=? AND penilaian_id IN (SELECT id FROM penilaian WHERE ${TA('tgl')}=?)`, id, c.id, y);
+    }
+  }
+}
+
 class Store {
   constructor(file) {
     const eng = loadEngine();
@@ -100,7 +119,7 @@ class Store {
   }
   migrate() {
     let v = Number(Object.values(this.get('PRAGMA user_version'))[0]);
-    if (v > 3) throw new Error('Database dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi.');
+    if (v > 5) throw new Error('Database dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi.');
     const ins = (k, val) => this.run('INSERT OR IGNORE INTO pengaturan(k,v) VALUES(?,?)', k, String(val));
     if (v === 0) {
       this.tx(() => {
@@ -110,9 +129,14 @@ class Store {
         ins('tahun', d.tahun); ins('semester', d.semester); ins('kkm', 75);
         ins('bobot_fm', 20); ins('bobot_sm', 30); ins('bobot_st', 20); ins('bobot_sa', 30);
         Object.entries(POIN_DEFAULT).forEach(([k, val]) => ins(k, val));
-        this.db.exec('PRAGMA user_version=3');
+        this.db.exec('PRAGMA user_version=5');
       });
       return;
+    }
+    if (v < 5) {
+      // Salinan database sebelum diubah ke versi 5.
+      const salinan = this.file.replace(/\.db$/, '') + '.sebelum-v5.db';
+      if (!fs.existsSync(salinan)) this.snapshotTo(salinan);
     }
     if (v === 1) {
       // v2: status absensi bertambah 'B' (bolos). SQLite tidak bisa mengubah CHECK, jadi tabel dibangun ulang.
@@ -136,6 +160,26 @@ ALTER TABLE absensi_baru RENAME TO absensi;`);
         this.db.exec(MANUAL_SQL);
         Object.entries(POIN_DEFAULT).forEach(([k, val]) => ins(k, val));
         this.db.exec('PRAGMA user_version=3');
+      });
+      v = 3;
+    }
+    if (v === 3) {
+      // v4: CP per semester. smt: 1 = Ganjil, 2 = Genap, 0 = keduanya (ditentukan dari tanggal penilaian yang memakainya).
+      this.tx(() => {
+        this.db.exec('ALTER TABLE cp ADD COLUMN smt INTEGER NOT NULL DEFAULT 1 CHECK(smt IN (0,1,2))');
+        const pakai = (op) => `SELECT pc.cp_id FROM penilaian_cp pc JOIN penilaian p ON p.id=pc.penilaian_id WHERE CAST(substr(p.tgl,6,2) AS INTEGER) ${op}`;
+        this.db.exec(`UPDATE cp SET smt=2 WHERE id IN (${pakai('<7')})`);
+        this.db.exec(`UPDATE cp SET smt=0 WHERE smt=2 AND id IN (${pakai('>=7')})`);
+        this.db.exec('PRAGMA user_version=4');
+      });
+      v = 4;
+    }
+    if (v === 4) {
+      // v5: CP per tahun ajaran (ta = tahun awal, mis. 2026 untuk 2026/2027).
+      this.tx(() => {
+        this.db.exec('ALTER TABLE cp ADD COLUMN ta INTEGER NOT NULL DEFAULT 0');
+        isiTahunCp(this);
+        this.db.exec('PRAGMA user_version=5');
       });
     }
   }
@@ -228,4 +272,4 @@ function openStore(dataDir) {
   return { store, file, backupDir, warning };
 }
 
-module.exports = { openStore, backupNow, listBackups, pruneBackups, stamp, defaultTahun };
+module.exports = { isiTahunCp, openStore, backupNow, listBackups, pruneBackups, stamp, defaultTahun };
