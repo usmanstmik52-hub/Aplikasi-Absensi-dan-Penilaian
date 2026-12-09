@@ -509,3 +509,38 @@ test('kehadiran manual dan poin pengurangan: tersimpan, divalidasi, ikut pemulih
   assert.equal(st2.absenM[0].H, 40);
   await srv.close();
 });
+
+test('wali kelas: ketidakhadiran, catatan, dan kenaikan kelas menjaga riwayat', async () => {
+  const { srv, api } = await boot();
+  const { k, sis } = await seed(api);
+  const k2 = (await api('POST', '/api/kelas', { nama: 'XII TKJ 1' })).id;
+  assert.equal((await api('PUT', '/api/wali', { ta: 2026, kelas: k })).state.wali[0].kelas, k);
+  assert.equal((await api('PUT', '/api/wali', { ta: 2026, kelas: 'tidak-ada' })).status, 404);
+  await api('PUT', '/api/wali-rekap', { ta: 2026, smt: 1, rows: [{ siswa: sis[0], S: 2, I: 1, A: 0, P: 2, B: 1, catatan: 'Rajin' }, { siswa: sis[1], S: '', I: '', A: 3 }] });
+  assert.equal((await api('PUT', '/api/wali-rekap', { ta: 2026, smt: 3, rows: [] })).status, 400);
+  assert.equal((await api('PUT', '/api/wali-rekap', { ta: 2026, smt: 1, rows: [{ siswa: sis[0], S: -1 }] })).status, 400);
+  // mengubah satu kolom tidak menghapus kolom lain; mengosongkan semuanya menghapus baris
+  let st = (await api('PUT', '/api/wali-rekap', { ta: 2026, smt: 1, rows: [{ siswa: sis[0], A: 4 }, { siswa: sis[1], A: 0 }] })).state;
+  assert.deepEqual(st.wrekap.map((r) => [r.siswa, r.S, r.I, r.A, r.P, r.B, r.catatan]), [[sis[0], 2, 1, 4, 2, 1, 'Rajin']]);
+  // kenaikan: dua siswa naik, satu lulus, satu tinggal
+  st = (await api('POST', '/api/kenaikan', { ta: 2026, items: [{ siswa: sis[0], aksi: 'naik', kelas: k2 }, { siswa: sis[1], aksi: 'lulus' }, { siswa: sis[2], aksi: 'tinggal' }] })).state;
+  const kelasOf = (id) => st.siswa.find((x) => x.id === id).kelas;
+  assert.equal(kelasOf(sis[0]), k2);
+  assert.equal(kelasOf(sis[2]), k);
+  assert.equal(st.kelas.find((x) => x.id === kelasOf(sis[1])).nama, 'Lulus');
+  assert.deepEqual(st.riwayat.filter((r) => r.siswa === sis[0]), [{ siswa: sis[0], ta: 2026, kelas: k }]);
+  assert.equal((await api('POST', '/api/kenaikan', { ta: 2026, items: [{ siswa: sis[0], aksi: 'naik', kelas: k }] })).status, 409, 'tidak boleh diproses dua kali');
+  // cadangan dan pemulihan membawa semua data wali kelas
+  const r = await api('POST', '/api/restore', { state: JSON.parse(JSON.stringify(st)) });
+  assert.equal(r.status, 200);
+  const st2 = (await api('GET', '/api/state')).state;
+  assert.equal(st2.wali.length, 1);
+  assert.equal(st2.riwayat.length, 2);
+  assert.equal(st2.wrekap.length, 1);
+  // pembatalan mengembalikan siswa ke kelas lama
+  const sid = st2.riwayat[0].siswa;
+  const undo = await api('DELETE', `/api/kenaikan?siswa=${sid}&ta=2026`);
+  assert.equal(undo.state.siswa.find((x) => x.id === sid).kelas, st2.riwayat[0].kelas);
+  assert.equal(undo.state.riwayat.length, 1);
+  await srv.close();
+});
