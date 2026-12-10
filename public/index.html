@@ -3,7 +3,7 @@
 <!-- Architected & Developed by Usman, S.Kom, Gr. -->
 <meta name="author" content="Usman, S.Kom, Gr.">
 <title>Penilaian Guru Mapel dan Wali Kelas</title>
-<script>(function(){try{var t=localStorage.getItem('tema');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(x){document.documentElement.setAttribute('data-theme','light')}})()</script>
+<script>window.__TEMA=/*TEMA_AWAL*/null;(function(){try{var D=window.__TEMA,t=D&&D.tema;if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(x){document.documentElement.setAttribute('data-theme','light')}})()</script>
 <script>
 /* ===== model tampilan (palet) ===== */
 (function(){
@@ -54,10 +54,12 @@ function vars(p,d){var h=p.h,s=p.s,ha=p.ha,hg=p.hg,v={};
  return v}
 var keys=[];
 window.PALS=P;
-window.palApply=function(){var r=document.documentElement,n;try{n=localStorage.getItem('pal')}catch(e){}if(!P[n])n='klasik';
+var cur=(window.__TEMA&&window.__TEMA.pal)||'klasik';
+window.palSet=function(n){cur=P[n]?n:'klasik'};
+window.palApply=function(){var r=document.documentElement,n=cur;if(!P[n])n='klasik';
  keys.forEach(function(k){r.style.removeProperty(k)});keys=[];r.setAttribute('data-pal',n);
  if(n==='klasik')return;var v=vars(P[n],r.getAttribute('data-theme')==='dark');for(var k in v){r.style.setProperty(k,v[k]);keys.push(k)}};
-window.palNow=function(){var n;try{n=localStorage.getItem('pal')}catch(e){}return P[n]?n:'klasik'};
+window.palNow=function(){return P[cur]?cur:'klasik'};
 palApply()})();
 </script>
 <style>
@@ -236,6 +238,7 @@ aside a{font-size:14.5px;padding:10px 12px}aside a:not(.on):hover{background:var
 .usr{color:var(--side-mut);border-top-color:var(--side-bd)}.usr b{color:var(--usr-b)}.usr small{color:var(--side-mut)}.usr a{color:var(--usr-a);border-color:var(--usr-bd)}
 header{background:var(--head-bg);border-bottom-color:var(--head-bd)}header h1{color:var(--head-h);font-size:21px}header p{color:var(--head-p)}
 #sv{background:var(--sv-bg);color:var(--sv-ink)}#sv.ok{color:var(--sv-ok)}#sv.saving{color:var(--head-h)}#sv.err{background:var(--pri);color:#fff}
+.pl{display:inline-flex;align-items:center;gap:8px}.pl i{width:18px;height:18px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 1px rgba(128,128,128,.45)}.pl.on{box-shadow:0 0 0 2px var(--gold)}
 button.tm{width:38px;height:38px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--sv-bg);color:var(--head-h);box-shadow:inset 0 0 0 1px var(--head-bd)}button.tm:hover{box-shadow:inset 0 0 0 1px var(--gold);transform:none}button.tm svg{width:19px;height:19px}
 main{padding:24px 32px}
 .card{background:var(--card);border-color:var(--card-bd);box-shadow:var(--card-sh);padding:20px 22px}.card h3{font-size:17px}
@@ -314,7 +317,7 @@ button.g{background:var(--soft);color:var(--soft-ink)}button.d{background:var(--
 </style></head><body class="kunci">
 <div id="toast"></div><div id="lg" role="main" aria-label="Halaman masuk"></div><aside id="nav"></aside>
 <div id="scrim" onclick="navToggle(false)"></div><nav id="btm" class="btm" aria-label="Menu cepat"></nav>
-<div class="wrap"><header><button id="mnb" class="mnb" type="button" aria-label="Buka menu" onclick="navToggle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div><h1 id="ht">Penilaian Guru Mapel dan Wali Kelas</h1><p id="hs"></p></div><div class="hr"><span class="pals" id="pals" role="group" aria-label="Pilih model tampilan"></span><button id="tm" class="tm" type="button" onclick="toggleTema()" aria-label="Ganti mode tampilan"></button><span id="sv" class="ok">Memuat…</span><span id="hb" style="white-space:nowrap"></span></div></header><div id="off">Koneksi ke database terputus. Perubahan terbaru mungkin belum tersimpan. Tutup lalu buka lagi aplikasinya bila pesan ini tidak hilang.</div><main><div id="app"><div class="empty">Memuat data dari database…</div></div></main><footer class="cred">Architected &amp; Developed by <b>Usman, S.Kom, Gr.</b></footer></div>
+<div class="wrap"><header><button id="mnb" class="mnb" type="button" aria-label="Buka menu" onclick="navToggle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div><h1 id="ht">Penilaian Guru Mapel dan Wali Kelas</h1><p id="hs"></p></div><div class="hr"><span id="sv" class="ok">Memuat…</span><span id="hb" style="white-space:nowrap"></span></div></header><div id="off">Koneksi ke database terputus. Perubahan terbaru mungkin belum tersimpan. Tutup lalu buka lagi aplikasinya bila pesan ini tidak hilang.</div><main><div id="app"><div class="empty">Memuat data dari database…</div></div></main><footer class="cred">Architected &amp; Developed by <b>Usman, S.Kom, Gr.</b></footer></div>
 <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" hidden><input type="file" id="imp" accept=".xlsx,.json" hidden><input type="file" id="impS" accept=".xlsx" hidden>
 <script>
 'use strict';
@@ -467,9 +470,15 @@ const CREDIT='Architected & Developed by Usman, S.Kom, Gr.';let INFO_L=null;
 const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
 const PALC={klasik:['#b3191f','#d4a73a'],samudra:['#0b6a97','#e09b1f'],rimba:['#1b6b42','#d9a928'],kertas:['#2f4aa3','#f4f3ee'],aurora:['#7054f6','#16d4b8'],senja:['#c41d3e','#fa820e'],porselen:['#143deb','#f35f3a'],sakura:['#d31d66','#ee8fbb']};
 const palDots=()=>Object.keys(PALC).map(k=>`<button type="button" class="pd ${palNow()===k?'on':''} ${k==='aurora'?'sp':''}" data-p="${k}" title="${PALS[k].nama}" aria-label="Tampilan ${PALS[k].nama}" aria-pressed="${palNow()===k}" onclick="setPal('${k}')" style="background:linear-gradient(135deg,${PALC[k][0]} 52%,${PALC[k][1]} 52%)"></button>`).join('');
-function setPal(k){try{localStorage.setItem('pal',k)}catch(x){}const m=PALS[k].mode;if(m){try{localStorage.setItem('tema',m)}catch(x){}document.documentElement.setAttribute('data-theme',m);const b=document.getElementById('tm');if(b){b.innerHTML=m==='dark'?SUN:MOON}}palApply();document.querySelectorAll('.pals').forEach(el=>el.innerHTML=palDots())}
-function applyTema(t){document.documentElement.setAttribute('data-theme',t);palApply();const pe=document.getElementById('pals');if(pe&&!pe.firstChild)pe.innerHTML=palDots();const b=document.getElementById('tm');if(b){b.innerHTML=t==='dark'?SUN:MOON;b.title=t==='dark'?'Beralih ke mode terang':'Beralih ke mode gelap';b.setAttribute('aria-label',b.title)}}
-function toggleTema(){const t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';try{localStorage.setItem('tema',t)}catch(x){}applyTema(t)}
+const temaNow=()=>document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light';
+const simpanTema=async()=>{try{await api('PUT','/api/tampilan',{tema:temaNow(),pal:palNow()});toast('Tema tersimpan')}catch(x){toast(x.message||'Tema gagal disimpan',5000,true)}};
+function temaHtml(){const d=temaNow()==='dark',pn=palNow();
+ return `<div class="row" style="align-items:center"><b style="min-width:110px">Mode</b><div class="row" role="group" aria-label="Mode tampilan" style="gap:8px"><button type="button" class="${d?'g':''}" aria-pressed="${!d}" onclick="pilihTema('light')">Terang</button><button type="button" class="${d?'':'g'}" aria-pressed="${d}" onclick="pilihTema('dark')">Gelap</button></div></div>
+ <div class="row" style="align-items:flex-start;margin-top:10px"><b style="min-width:110px;padding-top:8px">Model warna</b><div class="row" role="group" aria-label="Pilih model tampilan" style="flex:1;gap:8px">${Object.keys(PALC).map(k=>`<button type="button" class="g pl ${pn===k?'on':''}" aria-pressed="${pn===k}" onclick="setPal('${k}')"><i style="background:linear-gradient(135deg,${PALC[k][0]} 52%,${PALC[k][1]} 52%)"></i>${e(PALS[k].nama)}</button>`).join('')}</div></div>`}
+function temaRefresh(){const b=document.getElementById('temaBox');if(b)b.innerHTML=temaHtml()}
+function applyTema(t){document.documentElement.setAttribute('data-theme',t);palApply()}
+function setPal(k){if(!PALS[k])return;palSet(k);const m=PALS[k].mode;if(m)document.documentElement.setAttribute('data-theme',m);palApply();temaRefresh();simpanTema()}
+function pilihTema(t){if(t!=='dark'&&t!=='light')return;applyTema(t);temaRefresh();simpanTema()}
 function dashHtml(){const tg=today(),sapa=PUB.guru||PUB.nama||'';
  const hello=`<div class="card"><div class="hello"><div><h2>Selamat datang${sapa?', '+e(sapa):''}</h2><p>${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${PUB.sekolah?' · '+e(PUB.sekolah):''} · ${perTxt()}</p></div><div class="qa"><button onclick="go('absen')">Isi absensi</button><button onclick="go('catat')">Catat penilaian</button><button class="g" onclick="go('tren')">Perkembangan siswa</button><button class="g" onclick="go('rank')">Peringkat nilai</button></div></div></div>`;
  if(!S.ajar.length)return `<div class="card"><h3 style="margin-bottom:8px">Selamat datang${sapa?', '+e(sapa):''}</h3><p class="hint">Database masih kosong. Langkah awal: tambahkan kelas dan mapel, impor siswa dari Excel, lalu daftarkan kelas ajar. Semua ada di menu Data &amp; pengaturan. Dashboard ini akan terisi otomatis setelah ada data.</p><div class="row"><button onclick="go('atur')">Buka Data &amp; pengaturan</button><button class="g" onclick="demo()">Coba dengan data contoh</button></div></div>`;
@@ -569,13 +578,13 @@ function navToggle(v){const b=document.body;b.classList.toggle('nav-open',typeof
 function btmRender(){const el=document.getElementById('btm');if(!el)return;
  el.innerHTML=NAVQ[MODE].map(([k,l])=>`<button type="button" class="${k===page?'on':''}" onclick="go('${k}')" aria-label="${l}">${navIc(k)}<span>${l}</span></button>`).join('')+`<button type="button" onclick="navToggle()" aria-label="Menu lengkap">${navIc('menu')}<span>Menu</span></button>`}
 /* ===== mode wali kelas ===== */
-let MODE='mapel';try{MODE=localStorage.getItem('pgm_mode')==='wali'?'wali':'mapel'}catch{}
+let MODE='mapel';
 const MW=[['wdash','Wali kelas','Ringkasan kelas yang Anda walikan pada tahun ajaran ini.'],['whadir','Ketidakhadiran','Jumlah sakit, izin, dan alpa tiap siswa pada semester yang dipilih, untuk diisi di rapor.'],['wcatat','Catatan wali kelas','Catatan untuk setiap siswa pada semester yang dipilih, untuk diisi di rapor.'],['wnilai','Nilai & peringkat kelas','Nilai mapel yang Anda ajar di kelas wali, peringkat kelas, dan ketidakhadiran.'],['wnaik','Kenaikan kelas','Naik kelas, tinggal kelas, atau lulus di akhir tahun ajaran. Nilai tahun-tahun sebelumnya tetap utuh.'],['atur','Data & pengaturan','Kelas, mapel, siswa (impor Excel), bobot, KKM, dan cadangan data.']];
 const MENU=()=>MODE==='wali'?MW:M;
 async function setMode(m){if(m===MODE)return;
  if(MB.dirty){if(!await ask('Angka kehadiran manual belum disimpan dan akan dibuang. Lanjutkan?'))return;MB.dirty=false}
  try{await flushAb();await flushCP()}catch(x){return toast(x.message,5000,true)}
- MODE=m;try{localStorage.setItem('pgm_mode',m)}catch{}page=m==='wali'?'wdash':'dash';navToggle(false);render();$('main').scrollTop=0}
+ MODE=m;api('PUT','/api/tampilan',{mode:m}).catch(x=>toast(x.message||'Mode gagal disimpan',5000,true));page=m==='wali'?'wdash':'dash';navToggle(false);render();$('main').scrollTop=0}
 let _rwSrc=null,_rw={};
 function kelasTh(s,y){if(_rwSrc!==S.riwayat){_rwSrc=S.riwayat;_rw={};(S.riwayat||[]).forEach(r=>(_rw[r.siswa]=_rw[r.siswa]||[]).push(r))}
  const l=_rw[s.id];if(l){let b=null;for(const r of l)if(r.ta>=y&&(!b||r.ta<b.ta))b=r;if(b)return b.kelas}return s.kelas}
@@ -603,8 +612,8 @@ function whadirHtml(){return wGate((k,ss)=>`<div class="card"><p class="hint">Is
 
 
 /* ===== catatan wali kelas otomatis ===== */
-let _wb=null;const wBatas=()=>{if(_wb)return _wb;let o={A:3,I:5,S:5};try{o={...o,...JSON.parse(localStorage.getItem('pgm_wbatas')||'{}')}}catch{}return _wb=o};
-const wBatasSet=(k,v)=>{const b=wBatas(),n=Math.max(1,Math.min(999,parseInt(v,10)||b[k]));b[k]=n;try{localStorage.setItem('pgm_wbatas',JSON.stringify(b))}catch{}render()};
+let _wb={A:3,I:5,S:5};const wBatas=()=>_wb;
+const wBatasSet=(k,v)=>{const b=wBatas(),n=Math.max(1,Math.min(999,parseInt(v,10)||b[k]));b[k]=n;api('PUT','/api/tampilan',{wbatas:{[k]:n}}).catch(x=>toast(x.message||'Batas gagal disimpan',5000,true));render()};
 const daftarTxt=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' dan '+a[a.length-1];
 function wAuto(k,s,ka){const aj=S.ajar.filter(a=>a.kelas===k),w=wrOf(s.id),B=wBatas(),P=[];
  const nm=aj.map(a=>({n:mp(a).nama,f:calc(a.id,s.id).fin})).filter(x=>x.f!=null);
@@ -693,7 +702,8 @@ dash:()=>dashHtml(),
 tren:()=>trenHtml(),
 rank:()=>rankHtml(),wdash:wdashHtml,whadir:whadirHtml,wcatat:wcatatHtml,wnilai:wnilaiHtml,wnaik:wnaikHtml,
 atur:()=>{if(!S.kelas.find(k=>k.id===ak))ak=S.kelas[0]?.id||'';const f=(i,l,v,t='text')=>`<label>${l}<input id="${i}" type="${t}" ${t==='number'?'step="any" min="0" max="100"':''} value="${e(v)}"></label>`,tot=Object.values(S.bobot).reduce((p,q)=>p+q,0),I=INFO||{};
- return `<div class="card"><h3 style="margin-bottom:6px">Logo &amp; identitas</h3><p class="hint">Logo tampil besar di halaman masuk dan di menu samping. Paling bagus berupa gambar persegi atau bulat (PNG berlatar transparan). Ukurannya disesuaikan otomatis.</p>
+ return `<div class="card"><h3 style="margin-bottom:6px">Tema tampilan</h3><p class="hint">Pilihan tema tersimpan di database dan dipakai setiap kali aplikasi dibuka, sampai Anda mengubahnya lagi di sini.</p><div id="temaBox">${temaHtml()}</div></div>
+ <div class="card"><h3 style="margin-bottom:6px">Logo &amp; identitas</h3><p class="hint">Logo tampil besar di halaman masuk dan di menu samping. Paling bagus berupa gambar persegi atau bulat (PNG berlatar transparan). Ukurannya disesuaikan otomatis.</p>
  <div class="row" style="align-items:center"><div class="logo-prev">${PUB.logo?`<img src="${e(PUB.logo)}" alt="Logo">`:'<span>PS</span>'}</div><label style="flex:1;min-width:240px">Nama sekolah / instansi (tampil di halaman masuk)<input id="sk" maxlength="80" value="${e(PUB.sekolah)}" placeholder="mis. SMKN 5 Konawe Selatan" onkeydown="if(event.key==='Enter')simpanSekolah()"></label></div>
  <div class="row"><label style="flex:1;min-width:240px">Nama guru (tampil di menu samping)<input id="gr" maxlength="80" value="${e(PUB.guru)}" placeholder="mis. Usman, S.Kom." onkeydown="if(event.key==='Enter')simpanSekolah()"></label></div>
  <div class="row"><button onclick="$('#logoFile').click()">${PUB.logo?'Ganti logo':'Unggah logo'}</button><button class="g" onclick="simpanSekolah()">Simpan nama</button>${PUB.logo?'<button class="d" onclick="hapusLogo()">Hapus logo</button>':''}</div></div>
@@ -716,7 +726,7 @@ atur:()=>{if(!S.kelas.find(k=>k.id===ak))ak=S.kelas[0]?.id||'';const f=(i,l,v,t=
  <div class="card"><h3 style="margin-bottom:6px">Tentang aplikasi</h3><p style="margin:0">${e(CREDIT)}</p><p class="hint" style="margin:4px 0 0">\u00a9 ${new Date().getFullYear()} Hak cipta dilindungi.</p></div>
  <div class="card"><h3 style="margin-bottom:6px">Zona hati-hati</h3><p class="hint">Menghapus semua data mengosongkan database. Salinan database dibuat otomatis lebih dulu.</p><div class="row"><button class="g" onclick="demo()">Muat data contoh (hanya jika kosong)</button><button class="d" onclick="resetD()">Hapus semua data</button></div></div>`}};
 function render(){if(!S)return;applyTema(document.documentElement.getAttribute('data-theme')||'light');if(!MENU().some(x=>x[0]===page))page=MODE==='wali'?'wdash':'dash';if(!S.ajar.find(a=>a.id===CUR))CUR=S.ajar[0]?.id||'';
- $('#nav').innerHTML=`<div class="brand"><i class="${PUB.logo?'has':''}">${PUB.logo?`<img src="${e(PUB.logo)}" alt="">`:'PS'}</i><div class="bn">Penilaian Guru Mapel dan Wali Kelas<small>${e(PUB.sekolah||(MODE==='wali'?'Mode wali kelas':'Mode guru mapel'))}</small></div></div>`+`<div class="msw"><button class="${MODE==='mapel'?'on':''}" onclick="setMode('mapel')">Guru mapel</button><button class="${MODE==='wali'?'on':''}" onclick="setMode('wali')">Wali kelas</button></div>`+MENU().map(([k,l])=>`<a class="${k===page?'on':''}" onclick="go('${k}')">${l.replace('&','&amp;')}</a>`).join('')+`<div class="thm"><small>Tampilan</small><div class="pals">${palDots()}</div><button type="button" class="g" onclick="toggleTema()">Mode terang / gelap</button></div><div class="usr">${MODE==='wali'?'Wali kelas':PUB.guru?'Guru mapel':'Masuk sebagai'}<b>${e(PUB.guru||PUB.nama||'-')}</b>${PUB.guru?`<small>Akun: ${e(PUB.nama||'-')}</small>`:''}<a onclick="keluar()">Keluar</a></div>`;
+ $('#nav').innerHTML=`<div class="brand"><i class="${PUB.logo?'has':''}">${PUB.logo?`<img src="${e(PUB.logo)}" alt="">`:'PS'}</i><div class="bn">Penilaian Guru Mapel dan Wali Kelas<small>${e(PUB.sekolah||(MODE==='wali'?'Mode wali kelas':'Mode guru mapel'))}</small></div></div>`+`<div class="msw"><button class="${MODE==='mapel'?'on':''}" onclick="setMode('mapel')">Guru mapel</button><button class="${MODE==='wali'?'on':''}" onclick="setMode('wali')">Wali kelas</button></div>`+MENU().map(([k,l])=>`<a class="${k===page?'on':''}" onclick="go('${k}')">${l.replace('&','&amp;')}</a>`).join('')+`<div class="usr">${MODE==='wali'?'Wali kelas':PUB.guru?'Guru mapel':'Masuk sebagai'}<b>${e(PUB.guru||PUB.nama||'-')}</b>${PUB.guru?`<small>Akun: ${e(PUB.nama||'-')}</small>`:''}<a onclick="keluar()">Keluar</a></div>`;
  btmRender();const m=MENU().find(x=>x[0]===page);$('#ht').textContent=m[1];$('#hs').textContent=m[2];$('#hb').innerHTML=perSel();const keep=MB.dirty&&page==='absen'&&document.getElementById('mbt')?mbGet():null;$('#app').innerHTML=(PK!==prd(today()).k&&page!=='atur'?`<div class="note">Anda sedang membuka <b>${perTxt()}</b>, bukan semester yang sedang berjalan.</div>`:'')+P[page]();if(page==='whadir')wSum();if(page==='absen'){sumAb();if(keep)keep.forEach(r=>{const tr=document.querySelector(`#mbt tr[data-s="${r.siswa}"]`);if(tr)tr.querySelectorAll('.mi').forEach(i=>{i.value=r[i.dataset.k]||''})});mbIn(true)}}
 async function go(p){if(MB.dirty){if(!await ask('Angka kehadiran manual belum disimpan dan akan dibuang. Lanjutkan?'))return;MB.dirty=false}try{await flushAb();await flushCP()}catch(x){return toast(x.message,5000,true)}page=p;navToggle(false);render();$('main').scrollTop=0}
 async function goAj(id,p){CUR=id;AB.key='';resetForm();await go(p)}
@@ -934,7 +944,7 @@ function lgRender(){
  daftar:`<h2>Buat akun Anda</h2><p class="sub">Langkah awal agar data penilaian terkunci dengan kata sandi.</p><form id="lgf" novalidate>${fld('lgu','Nama pengguna','user',{ac:'username',ph:'mis. Pak Usman'})}${fld('lgp','Kata sandi','lock',{type:'password',ac:'new-password',ph:'Minimal 8 karakter',eye:true,extra:meter()+caps})}${fld('lgp2','Ulangi kata sandi','lock',{type:'password',ac:'new-password',ph:'Ketik ulang kata sandi'})}${err}<button class="gold" type="submit">Buat akun &amp; masuk</button></form>`,
  pulih:`<h2>Atur ulang kata sandi</h2><p class="sub">Masukkan kode pemulihan yang Anda simpan saat membuat akun.</p><form id="lgf" novalidate>${fld('lgk','Kode pemulihan','key',{ph:'XXXX-XXXX-XXXX-XXXX',cls:'kd',ac:'off'})}${fld('lgp','Kata sandi baru','lock',{type:'password',ac:'new-password',ph:'Minimal 8 karakter',eye:true,extra:meter()+caps})}${fld('lgp2','Ulangi kata sandi baru','lock',{type:'password',ac:'new-password',ph:'Ketik ulang kata sandi'})}${err}<button class="gold" type="submit">Simpan kata sandi baru</button><button type="button" class="lnk" data-go="masuk">Kembali ke halaman masuk</button></form>`,
  kode:`<h2>Simpan kode pemulihan</h2><p class="sub">Satu-satunya cara masuk bila Anda lupa kata sandi.</p><div class="kbox" id="kb">${e(LG.kode)}</div><div class="warn">Catat kode ini di buku atau simpan fotonya di tempat terpisah dari komputer ini. Kode hanya tampil sekali dan tidak bisa dilihat lagi.</div><button type="button" class="gh" id="kcopy" style="margin:0 0 16px">Salin kode</button><label class="cb"><input type="checkbox" id="kok"><span>Saya sudah menyimpan kode ini</span></label><button class="gold" id="klanjut" type="button" disabled>Lanjut ke aplikasi</button>`};
- $('#lg').innerHTML=brand+`<section class="lg-form"><div class="lg-card" id="lgc"><div class="lg-mini">${medal('sm')}</div>${forms[m]}</div><div class="lgpal"><span class="pals" role="group" aria-label="Pilih model tampilan">${palDots()}</span></div><div class="ft">Architected &amp; Developed by Usman, S.Kom, Gr.</div></section>`;
+ $('#lg').innerHTML=brand+`<section class="lg-form"><div class="lg-card" id="lgc"><div class="lg-mini">${medal('sm')}</div>${forms[m]}</div><div class="ft">Architected &amp; Developed by Usman, S.Kom, Gr.</div></section>`;
  const first=$('#lg input:not([type=checkbox])');if(first)setTimeout(()=>first.focus(),60);
 }
 function lgShow(mode,msg=''){LG.mode=mode;LG.msg=msg;const lg=$('#lg');lg.hidden=false;lg.classList.remove('out');document.body.classList.add('kunci');lgRender()}
@@ -971,7 +981,7 @@ document.addEventListener('keydown',capsCek);document.addEventListener('keyup',c
 
 /* ===== mulai ===== */
 (async function init(){
- try{const r=await fetch('/api/publik',{cache:'no-store'}),j=await r.json();if(!j.ok)throw new Error(j.error);PUB={terdaftar:j.terdaftar,masuk:j.masuk,nama:j.nama||'',guru:j.guru||'',logo:j.logo||'',sekolah:j.sekolah||''}}
+ try{const r=await fetch('/api/publik',{cache:'no-store'}),j=await r.json();if(!j.ok)throw new Error(j.error);PUB={terdaftar:j.terdaftar,masuk:j.masuk,nama:j.nama||'',guru:j.guru||'',logo:j.logo||'',sekolah:j.sekolah||''};if(j.mode==='wali'||j.mode==='mapel')MODE=j.mode;if(j.wbatas)_wb={..._wb,...j.wbatas};if(PALS[j.pal])palSet(j.pal);if(j.tema==='dark'||j.tema==='light')document.documentElement.setAttribute('data-theme',j.tema);palApply()}
  catch(x){document.body.classList.remove('kunci');setSv('err');$('#app').innerHTML=`<div class="card"><h3>Tidak bisa memuat aplikasi</h3><p class="hint">${e(x.message||'Server tidak merespons')}. Tutup lalu buka lagi aplikasinya.</p><button onclick="location.reload()">Coba lagi</button></div>`;return}
  if(PUB.masuk)await bukaApp();else lgShow(PUB.terdaftar?'masuk':'daftar')})();
 </script></body></html>
