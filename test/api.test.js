@@ -544,3 +544,53 @@ test('wali kelas: ketidakhadiran, catatan, dan kenaikan kelas menjaga riwayat', 
   assert.equal(undo.state.riwayat.length, 1);
   await srv.close();
 });
+
+test('tema tampilan: tersimpan di database, bertahan setelah aplikasi dibuka ulang di port lain, divalidasi', async () => {
+  const dir = tmp();
+  const a = await boot(dir);
+  // Belum pernah memilih: mode kosong (mengikuti sistem), model warna bawaan.
+  let p = await a.api('GET', '/api/publik');
+  assert.equal(p.tema, ''); assert.equal(p.pal, 'klasik');
+  const r = await a.api('PUT', '/api/tampilan', { tema: 'dark', pal: 'aurora' });
+  assert.equal(r.status, 200); assert.equal(r.tema, 'dark'); assert.equal(r.pal, 'aurora');
+  // Validasi: nilai asing ditolak dan tidak mengubah pilihan yang tersimpan.
+  assert.equal((await a.api('PUT', '/api/tampilan', { tema: 'ungu' })).status, 400);
+  assert.equal((await a.api('PUT', '/api/tampilan', { pal: 'tidak-ada' })).status, 400);
+  assert.equal((await a.api('PUT', '/api/tampilan', { pal: 5 })).status, 400);
+  assert.equal((await a.api('GET', '/api/publik')).pal, 'aurora');
+  // Perlu login untuk mengubah.
+  const sesi = a.jar.cookie; a.jar.cookie = '';
+  assert.equal((await a.api('PUT', '/api/tampilan', { tema: 'light' })).status, 401);
+  a.jar.cookie = sesi;
+  await a.srv.close();
+
+  // "Keluar lalu masuk lagi": server baru, port baru, folder data sama.
+  const b = await boot(dir, { auth: false });
+  assert.notEqual(b.srv.url, a.srv.url, 'port berbeda seperti di aplikasi desktop');
+  p = await b.api('GET', '/api/publik'); // publik, sebelum login: halaman masuk pun memakai tema pilihan
+  assert.equal(p.tema, 'dark'); assert.equal(p.pal, 'aurora');
+  const html = await (await fetch(b.srv.url + '/')).text();
+  assert.ok(html.includes('window.__TEMA={"tema":"dark","pal":"aurora"}'), 'tema tersimpan disisipkan ke halaman');
+  assert.ok(!html.includes('/*TEMA_AWAL*/'), 'penanda sudah terganti');
+  // Diubah kembali di Pengaturan: pilihan baru yang berlaku.
+  await b.api('POST', '/api/login', { nama: USER, sandi: SANDI });
+  assert.equal((await b.api('PUT', '/api/tampilan', { tema: 'light', pal: 'kertas' })).status, 200);
+  const html2 = await (await fetch(b.srv.url + '/')).text();
+  assert.ok(html2.includes('window.__TEMA={"tema":"light","pal":"kertas"}'));
+  await b.srv.close();
+});
+
+test('mode guru/wali dan batas ketidakhadiran wali kelas: tersimpan di database dan divalidasi', async () => {
+  const dir = tmp();
+  const a = await boot(dir);
+  let p = await a.api('GET', '/api/publik');
+  assert.equal(p.mode, 'mapel'); assert.deepEqual(p.wbatas, { A: 3, I: 5, S: 5 });
+  assert.equal((await a.api('PUT', '/api/tampilan', { mode: 'wali', wbatas: { A: 7 } })).status, 200);
+  for (const bad of [{ mode: 'x' }, { wbatas: { A: 0 } }, { wbatas: { A: 1.5 } }, { wbatas: { A: 1000 } }, { wbatas: { Z: 2 } }, { wbatas: [] }, { wbatas: null }])
+    assert.equal((await a.api('PUT', '/api/tampilan', bad)).status, 400, JSON.stringify(bad));
+  await a.srv.close();
+  const b = await boot(dir, { auth: false });
+  p = await b.api('GET', '/api/publik');
+  assert.equal(p.mode, 'wali'); assert.deepEqual(p.wbatas, { A: 7, I: 5, S: 5 });
+  await b.srv.close();
+});
