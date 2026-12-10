@@ -2,18 +2,76 @@
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Architected & Developed by Usman, S.Kom, Gr. -->
 <meta name="author" content="Usman, S.Kom, Gr.">
-<title>Penilaian Guru Mapel</title>
+<title>Penilaian Guru Mapel dan Wali Kelas</title>
 <script>(function(){try{var t=localStorage.getItem('tema');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(x){document.documentElement.setAttribute('data-theme','light')}})()</script>
+<script>
+/* ===== model tampilan (palet) ===== */
+(function(){
+var H=function(h,s,l){return'hsl('+h+' '+Math.round(s)+'% '+l+'%)'},A=function(h,s,l,a){return'hsl('+h+' '+Math.round(s)+'% '+l+'% / '+a+')'};
+function rgb(h,s,l){s/=100;l/=100;var k=function(n){return(n+h/30)%12},a=s*Math.min(l,1-l),f=function(n){return Math.round(255*(l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)))))};return f(0)+','+f(8)+','+f(4)}
+var P={
+ klasik:{nama:'Klasik',a:'#b3191f',b:'#d4a73a'},
+ samudra:{nama:'Samudra (biru)',h:204,s:34,ha:202,hg:36,lg:'dark'},
+ rimba:{nama:'Rimba (hijau)',h:150,s:26,ha:152,hg:42,lg:'dark'},
+ kertas:{nama:'Kertas (netral, nyaman dibaca)',h:42,s:9,ha:226,hg:226,lg:'light',fs:'16px'},
+ aurora:{nama:'Aurora (ungu\u2013tosca, kaca)',h:252,s:38,ha:256,hg:170,lg:'dark',mode:'dark',x:{
+  dark:{'--bg':'hsl(252 48% 6%)','--card':'hsl(252 38% 14% / .58)','--card-bd':'rgba(255,255,255,.10)','--card-sh':'0 14px 44px rgba(6,2,30,.55)','--side-bg':'hsl(252 50% 5% / .66)','--side-bd':'rgba(255,255,255,.08)','--head-bg':'hsl(252 50% 6% / .5)','--head-bd':'rgba(255,255,255,.1)','--head-h':'hsl(252 100% 95%)','--th-ink':'hsl(170 85% 78%)','--tw-bd':'rgba(255,255,255,.1)','--pri':'hsl(256 88% 62%)','--pri-rgb':'112,84,246','--c-main':'hsl(256 95% 72%)','--usr-b':'hsl(170 85% 78%)','--usr-a':'hsl(170 85% 78%)'},
+  light:{'--bg':'hsl(256 70% 97%)','--card':'hsl(0 0% 100% / .72)','--card-bd':'hsl(256 45% 90%)','--card-sh':'0 10px 34px rgba(80,50,200,.10)','--side-bg':'hsl(256 70% 99% / .8)','--pri':'hsl(256 80% 54%)','--pri-rgb':'102,60,230','--gold':'hsl(172 72% 38%)','--gold2':'hsl(172 70% 62%)','--gold3':'hsl(172 75% 30%)','--gold-rgb':'27,167,144','--glowa':'hsla(256 90% 62% / .20)','--glowb':'hsla(172 80% 45% / .16)'}}},
+ senja:{nama:'Senja (rose\u2013jingga, hangat)',h:330,s:28,ha:350,hg:30,lg:'dark',mode:'light',x:{
+  light:{'--bg':'hsl(22 78% 96%)','--glowa':'hsla(350 90% 62% / .18)','--glowb':'hsla(32 98% 58% / .26)','--side-bg':'hsl(24 70% 99%)','--side-bd':'hsl(20 45% 88%)','--head-bg':'hsl(24 70% 99% / .92)','--head-bd':'hsl(20 45% 86%)','--card-bd':'hsl(20 45% 90%)','--card-sh':'0 4px 22px rgba(190,70,40,.10)','--th-bg':'hsl(24 70% 94%)','--hov':'hsl(24 80% 97%)','--pri':'hsl(350 74% 44%)','--pri-rgb':'196,29,62','--gold':'hsl(28 96% 52%)','--gold2':'hsl(34 98% 72%)','--gold3':'hsl(24 90% 42%)','--gold-rgb':'250,130,14','--ink':'hsl(335 40% 12%)'},
+  dark:{'--bg':'hsl(322 34% 8%)','--glowa':'hsla(350 90% 60% / .34)','--glowb':'hsla(30 100% 55% / .24)','--pri':'hsl(350 78% 54%)','--pri-rgb':'226,52,85','--card':'hsl(326 30% 13% / .94)'}}},
+ porselen:{nama:'Porselen (putih bersih, kobalt)',h:222,s:22,ha:226,hg:14,lg:'light',mode:'light',x:{
+  light:{'--bg':'#f5f7fb','--card-bd':'hsl(222 28% 91%)','--card-sh':'0 1px 2px rgba(20,32,80,.05),0 14px 34px rgba(20,32,80,.07)','--pri':'hsl(226 84% 50%)','--pri-rgb':'20,61,235','--gold':'hsl(14 90% 58%)','--gold2':'hsl(14 92% 76%)','--gold3':'hsl(14 82% 46%)','--gold-rgb':'243,95,58','--glowa':'hsla(226 90% 60% / .10)','--glowb':'hsla(14 95% 62% / .10)','--soft':'hsl(226 80% 95%)','--soft-ink':'hsl(226 75% 36%)','--lg1':'hsl(226 84% 50%)','--lg2':'hsl(226 84% 58%)','--lg3':'hsl(226 80% 36%)','--lg4':'hsl(226 80% 28%)','--lg-rgb':'20,61,235','--lgb-rgb':'110,140,255'},
+  dark:{'--bg':'hsl(224 30% 8%)','--pri':'hsl(226 88% 60%)','--pri-rgb':'52,95,244','--gold':'hsl(14 92% 62%)','--gold-rgb':'245,106,70'}}}
+ ,sakura:{nama:'Sakura (pink)',h:336,s:30,ha:336,hg:278,lg:'light',mode:'light',x:{
+  light:{'--bg':'hsl(336 62% 97%)','--glowa':'hsla(336 88% 66% / .20)','--glowb':'hsla(278 70% 70% / .16)','--side-bg':'hsl(336 62% 99%)','--side-bd':'hsl(336 36% 90%)','--side-hover':'hsl(336 70% 95%)','--head-bg':'hsl(336 62% 99% / .92)','--head-bd':'hsl(336 36% 88%)','--card-bd':'hsl(336 36% 91%)','--card-sh':'0 4px 22px rgba(190,40,100,.09)','--th-bg':'hsl(336 62% 95%)','--th-ink':'hsl(336 55% 28%)','--tw-bd':'hsl(336 32% 88%)','--hov':'hsl(336 70% 97%)','--soft':'hsl(336 85% 94%)','--soft-ink':'hsl(336 65% 32%)','--usr-b':'hsl(336 55% 28%)','--usr-a':'hsl(336 60% 30%)','--usr-bd':'hsl(336 40% 78%)','--ink':'hsl(336 35% 13%)','--head-h':'hsl(336 45% 18%)',
+   '--pri':'hsl(336 76% 47%)','--pri-rgb':'211,29,102','--c-main':'hsl(336 76% 45%)','--gold':'hsl(278 55% 55%)','--gold2':'hsl(278 70% 78%)','--gold3':'hsl(278 55% 44%)','--gold-rgb':'157,77,203',
+   '--lg1':'hsl(336 76% 47%)','--lg2':'hsl(336 78% 56%)','--lg3':'hsl(336 70% 34%)','--lg4':'hsl(336 75% 28%)','--lg-rgb':'211,29,102','--lgb-rgb':'255,130,180','--lgbg':'hsl(336 100% 98%)','--lgbg2':'hsl(336 100% 99%)'},
+  dark:{'--bg':'hsl(332 36% 8%)','--glowa':'hsla(336 90% 62% / .30)','--glowb':'hsla(278 80% 62% / .24)','--pri':'hsl(336 82% 58%)','--pri-rgb':'240,60,130','--c-main':'hsl(336 90% 70%)','--gold':'hsl(278 72% 72%)','--gold2':'hsl(278 80% 82%)','--gold3':'hsl(278 60% 60%)','--gold-rgb':'187,134,236','--usr-b':'hsl(336 90% 84%)','--usr-a':'hsl(336 90% 84%)','--head-h':'hsl(336 90% 86%)','--th-ink':'hsl(336 85% 84%)'}}}
+};
+function vars(p,d){var h=p.h,s=p.s,ha=p.ha,hg=p.hg,v={};
+ if(!d){v={'--bg':H(h,s,95),'--glowa':A(ha,70,45,.1),'--glowb':A(hg,80,55,.14),'--ink':H(h,Math.min(s+10,30),11),'--mut':H(h,10,36),'--line':H(h,s*.6,87),'--soft':H(ha,45,92),'--soft-ink':H(ha,70,22),
+ '--side-bg':H(h,s*.8,98),'--side-ink':H(h,15,20),'--side-title':H(h,30,11),'--side-mut':H(h,8,42),'--side-bd':H(h,s*.6,86),'--side-hover':H(h,s,93),'--usr-b':H(ha,50,22),'--usr-a':H(ha,60,24),'--usr-bd':H(ha,35,72),
+ '--head-bg':A(h,s*.8,98,.94),'--head-bd':H(h,s*.7,82),'--head-h':H(h,35,14),'--head-p':H(h,8,40),'--card':'#fff','--card-bd':H(h,s*.6,88),'--card-sh':'0 2px 14px '+A(h,40,20,.08),
+ '--th-bg':H(h,s,93),'--th-ink':H(ha,45,24),'--tw-bg':'#fff','--tw-bd':H(h,s*.7,85),'--hov':H(h,s,96),'--inp-bg':'#fff','--inp-bd':H(h,12,74),'--bar':H(h,s*.8,86),'--ph':H(h,8,58),
+ '--sv-bg':H(h,s*.8,92),'--sv-ink':H(h,10,38),'--lead':H(h,10,32),'--note-bg':H(hg,70,92),'--note-ink':H(hg,75,20),'--mb-bg':H(h,s,99),'--kod-ink':H(ha,60,18),
+ '--c-main':H(ha,75,34),'--grid':H(h,s*.6,89),'--axis':H(h,15,24),'--axis2':H(h,10,40),
+ '--pri':H(ha,75,32),'--pri-rgb':rgb(ha,75,32),'--gold':H(hg,p.lg==='light'?50:80,p.lg==='light'?52:50),'--gold2':H(hg,p.lg==='light'?55:85,p.lg==='light'?68:72),'--gold3':H(hg,70,40),'--gold-rgb':rgb(hg,p.lg==='light'?50:80,p.lg==='light'?52:50)}}
+ else{v={'--bg':H(h,s*.9,8),'--glowa':A(ha,70,50,.28),'--glowb':A(hg,80,50,.2),'--ink':H(h,12,92),'--mut':H(h,8,68),'--line':H(h,s*.7,20),'--soft':H(ha,35,20),'--soft-ink':H(ha,60,82),
+ '--side-bg':A(h,s*.9,6,.85),'--side-ink':H(h,10,84),'--side-title':'#fff','--side-mut':H(h,8,62),'--side-bd':A(hg,60,55,.25),'--side-hover':'#ffffff14','--usr-b':H(hg,80,76),'--usr-a':H(hg,80,76),'--usr-bd':A(hg,60,55,.4),
+ '--head-bg':A(h,s,6,.65),'--head-bd':A(hg,60,55,.45),'--head-h':H(hg,80,78),'--head-p':H(h,8,66),'--card':A(h,s*.9,12,.94),'--card-bd':A(hg,60,55,.18),'--card-sh':'0 10px 30px rgba(0,0,0,.35)',
+ '--th-bg':H(h,s*.9,16),'--th-ink':H(hg,70,80),'--tw-bg':'rgba(255,255,255,.02)','--tw-bd':A(hg,50,55,.25),'--hov':'rgba(255,255,255,.045)','--inp-bg':H(h,s*.9,10),'--inp-bd':H(h,12,28),'--bar':H(h,s*.7,20),'--ph':H(h,8,45),
+ '--sv-bg':'#ffffff14','--sv-ink':H(h,8,74),'--lead':H(h,8,78),'--note-bg':H(hg,40,17),'--note-ink':H(hg,75,80),'--mb-bg':H(h,s*.9,11),'--kod-ink':H(hg,75,80),
+ '--c-main':H(ha,80,62),'--grid':H(h,s*.7,20),'--axis':H(h,10,80),'--axis2':H(h,8,64),
+ '--pri':H(ha,70,p.lg==='light'?52:44),'--pri-rgb':rgb(ha,70,p.lg==='light'?52:44),'--gold':H(hg,80,58),'--gold2':H(hg,85,76),'--gold3':H(hg,75,48),'--gold-rgb':rgb(hg,80,58)}}
+ if(p.fs)v['--fs']=p.fs;var ex=p.x&&p.x[d?'dark':'light'];
+ if(p.lg==='light'){v['--lgbg']=H(h,12,94);v['--lgbg2']=H(h,14,97);v['--lgT']=H(h,20,14);v['--lgT2']=H(h,15,26);v['--lgM']=H(h,8,38);v['--lgH']=H(h,25,12);
+  v['--lg1']=H(ha,60,40);v['--lg2']=H(ha,60,48);v['--lg3']=H(ha,65,28);v['--lg4']=H(ha,70,20);v['--lg-rgb']=rgb(ha,60,40);v['--lgb-rgb']=rgb(ha,60,62);v['--lgh-rgb']='255,255,255';
+  v['--lgc1']='#ffffff';v['--lgc2']=H(h,10,90);v['--lgcard']='#ffffff';v['--lginp']='#ffffff';v['--lginpf']='#ffffff';v['--lgsh']='0 24px 60px rgba(40,44,70,.16)';v['--lgbt']='#ffffff';v['--lgerr']='#b3191f';v['--lgok']='#0f7a56';v['--lgtr']='rgba(0,0,0,.12)'}
+ else{v['--lgbg']=H(h,45,5);v['--lgbg2']=H(h,40,8);v['--lgT']=H(h,20,92);v['--lgT2']=H(h,20,82);v['--lgM']=H(h,10,66);v['--lgH']=H(hg,70,88);
+  v['--lg1']=H(hg,80,55);v['--lg2']=H(hg,85,76);v['--lg3']=H(hg,75,42);v['--lg4']=H(hg,90,88);v['--lg-rgb']=rgb(hg,80,55);v['--lgb-rgb']=rgb(ha,70,45);v['--lgc1']=H(h,30,14);v['--lgc2']=H(h,40,5)}
+ if(ex)for(var q in ex)v[q]=ex[q];
+ return v}
+var keys=[];
+window.PALS=P;
+window.palApply=function(){var r=document.documentElement,n;try{n=localStorage.getItem('pal')}catch(e){}if(!P[n])n='klasik';
+ keys.forEach(function(k){r.style.removeProperty(k)});keys=[];r.setAttribute('data-pal',n);
+ if(n==='klasik')return;var v=vars(P[n],r.getAttribute('data-theme')==='dark');for(var k in v){r.style.setProperty(k,v[k]);keys.push(k)}};
+window.palNow=function(){var n;try{n=localStorage.getItem('pal')}catch(e){}return P[n]?n:'klasik'};
+palApply()})();
+</script>
 <style>
+:root{--lgbg:#0a0807;--lgbg2:#100c0a;--lgT:#ece4d0;--lgT2:#d8cba6;--lgM:#a8a08a;--lgH:#f6e7bd;--lg1:#d4a73a;--lg2:#f3d98b;--lg3:#b88a2a;--lg4:#fff3c9;--lg-rgb:212,167,58;--lgb-rgb:179,25,31;--lgh-rgb:255,235,170;--lgc1:#2c2219;--lgc2:#0d0a08;--lgcard:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));--lginp:rgba(0,0,0,.42);--lginpf:rgba(0,0,0,.55);--lgsh:0 30px 80px rgba(0,0,0,.6);--lgbt:#1b1406;--lgerr:#ff9b93;--lgok:#8fe0b8;--lgtr:rgba(255,255,255,.1)}
+:root{--pri-rgb:179,25,31;--gold-rgb:212,167,58;--gold3:#c9962b;--fs:15px}
 :root{--ink:#1c1a17;--mut:#6f6a5e;--line:#e6dfcf;--pri:#b3191f;--gold:#d4a73a;--gold2:#f3d98b;--soft:#f7ecd0;--ok:#12805c}
 *{box-sizing:border-box}body{margin:0;font:14px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:#14100d;display:flex;height:100vh;overflow:hidden}
-body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(40% 40% at 78% 18%,rgba(179,25,31,.45),transparent 70%),radial-gradient(38% 38% at 18% 82%,rgba(212,167,58,.3),transparent 70%)}
-aside{width:236px;flex-shrink:0;padding:16px 12px;background:rgba(10,10,12,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-right:1px solid rgba(212,167,58,.28);color:#d9d5c9;overflow:auto}
-.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 18px;color:#fff;font-weight:700}.brand i{font-style:normal;width:38px;height:38px;flex-shrink:0;border-radius:9px;display:grid;place-items:center;color:#17130a;font-size:14px;background:linear-gradient(135deg,#f3d98b,#c9962b)}.brand small{display:block;font-weight:400;font-size:11.5px;color:#9d9684}
-aside a{display:block;padding:9px 12px;border-radius:8px;cursor:pointer;margin-bottom:2px;transition:.18s}aside a:hover{background:#ffffff14}aside a.on{background:linear-gradient(90deg,var(--pri),rgba(179,25,31,.5));color:#fff;font-weight:600;box-shadow:inset 3px 0 var(--gold)}
+body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(40% 40% at 78% 18%,rgba(var(--pri-rgb),.45),transparent 70%),radial-gradient(38% 38% at 18% 82%,rgba(var(--gold-rgb),.3),transparent 70%)}
+aside{width:236px;flex-shrink:0;padding:16px 12px;background:rgba(10,10,12,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-right:1px solid rgba(var(--gold-rgb),.28);color:#d9d5c9;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 18px;color:#fff;font-weight:700}.brand i{font-style:normal;width:38px;height:38px;flex-shrink:0;border-radius:9px;display:grid;place-items:center;color:#17130a;font-size:14px;background:linear-gradient(135deg,var(--gold2),var(--gold3))}.brand small{display:block;font-weight:400;font-size:11.5px;color:#9d9684}
+aside a{display:block;padding:9px 12px;border-radius:8px;cursor:pointer;margin-bottom:2px;transition:.18s}aside a:hover{background:#ffffff14}aside a.on{background:linear-gradient(90deg,var(--pri),rgba(var(--pri-rgb),.5));color:#fff;font-weight:600;box-shadow:inset 3px 0 var(--gold)}
 .wrap{flex:1;min-width:0;display:flex;flex-direction:column}
-header{padding:14px 30px;background:rgba(10,10,12,.55);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid rgba(212,167,58,.55);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-header h1{margin:0;font-size:20px;color:var(--gold2)}header p{margin:0;color:#a8a290;font-size:13px}.hr{display:flex;gap:10px;align-items:center}.badge{background:linear-gradient(135deg,#f3d98b,#cf9e2f);color:#17130a;padding:5px 12px;border-radius:20px;font-weight:600;font-size:12.5px}
+header{padding:14px 30px;background:rgba(10,10,12,.55);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid rgba(var(--gold-rgb),.55);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px;color:var(--gold2)}header p{margin:0;color:#a8a290;font-size:13px}.hr{display:flex;gap:10px;align-items:center}.badge{background:linear-gradient(135deg,var(--gold2),var(--gold3));color:#17130a;padding:5px 12px;border-radius:20px;font-weight:600;font-size:12.5px}
 #sv{font-size:12.5px;padding:4px 12px;border-radius:20px;background:#ffffff14;color:#bdb7a5;white-space:nowrap}#sv.ok{color:#7fe0b5}#sv.saving{color:var(--gold2)}#sv.err{background:var(--pri);color:#fff;font-weight:600}
 #off{display:none;background:var(--pri);color:#fff;padding:8px 30px;font-weight:600}
 main{flex:1;overflow:auto;padding:22px 30px}#app{max-width:1200px;margin:0 auto}
@@ -23,14 +81,14 @@ main{flex:1;overflow:auto;padding:22px 30px}#app{max-width:1200px;margin:0 auto}
 .tag{background:#e3f4ec;color:var(--ok);font-size:12px;padding:2px 10px;border-radius:12px;height:22px;white-space:nowrap}
 .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;color:var(--mut);font-size:12px}.mini b{display:block;font-size:20px;color:var(--pri);line-height:1.2}
 .bar{height:6px;background:#eadfc4;border-radius:6px;overflow:hidden;margin-bottom:14px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--pri));transition:width .6s}
-.tw{overflow-x:auto;border:1px solid rgba(212,167,58,.35);border-radius:10px;background:rgba(255,255,255,.55)}table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}tr:last-child td{border-bottom:0}th{background:#f6f0df;color:#5c4a1a;font-weight:600;white-space:nowrap;font-size:13px}
-input,select,textarea{font:inherit;height:36px;padding:6px 10px;border:1px solid rgba(120,100,60,.3);border-radius:7px;background:rgba(255,255,255,.9);max-width:100%;color:var(--ink)}textarea{height:auto;width:100%;min-height:90px;resize:vertical}input:focus,select:focus,textarea:focus{outline:0;box-shadow:0 0 0 3px rgba(212,167,58,.38);border-color:var(--gold)}
+.tw{overflow-x:auto;border:1px solid rgba(var(--gold-rgb),.35);border-radius:10px;background:rgba(255,255,255,.55)}table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}tr:last-child td{border-bottom:0}th{background:#f6f0df;color:#5c4a1a;font-weight:600;white-space:nowrap;font-size:13px}
+input,select,textarea{font:inherit;height:36px;padding:6px 10px;border:1px solid rgba(120,100,60,.3);border-radius:7px;background:rgba(255,255,255,.9);max-width:100%;color:var(--ink)}textarea{height:auto;width:100%;min-height:90px;resize:vertical}input:focus,select:focus,textarea:focus{outline:0;box-shadow:0 0 0 3px rgba(var(--gold-rgb),.38);border-color:var(--gold)}
 td input[type=number]{width:84px;text-align:center}td input:not([type=number]),td textarea{width:100%;min-width:140px}td textarea{min-height:56px}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}.row:last-child{margin-bottom:0}.row label{display:flex;flex-direction:column;gap:4px;color:var(--mut);font-size:12.5px}.row input,.row select{min-width:150px}
-button{font:inherit;height:36px;padding:0 16px;border:0;border-radius:8px;background:var(--pri);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap;transition:.18s}button:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(179,25,31,.35)}button:disabled{opacity:.55;cursor:wait;transform:none;box-shadow:none}button.g{background:var(--soft);color:#6b4a00}button.d{background:#fff;color:var(--pri);box-shadow:inset 0 0 0 1px #e3b3b0;height:30px;padding:0 12px}button.d.n{color:#6b4a00;box-shadow:inset 0 0 0 1px #e3d3a0}
+button{font:inherit;height:36px;padding:0 16px;border:0;border-radius:8px;background:var(--pri);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap;transition:.18s}button:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(var(--pri-rgb),.35)}button:disabled{opacity:.55;cursor:wait;transform:none;box-shadow:none}button.g{background:var(--soft);color:#6b4a00}button.d{background:#fff;color:var(--pri);box-shadow:inset 0 0 0 1px #e3b3b0;height:30px;padding:0 12px}button.d.n{color:#6b4a00;box-shadow:inset 0 0 0 1px #e3d3a0}
 .ok{color:var(--ok);font-weight:700}.bad{color:var(--pri);font-weight:700}.empty{padding:26px;text-align:center;color:var(--mut)}td.ds{cursor:copy;min-width:300px;max-width:460px}td.ds:empty::before{content:"Belum ada data untuk dibuat deskripsi";color:#a89f8a}
 .cks{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.ck{display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid rgba(120,100,60,.3);border-radius:8px;background:rgba(255,255,255,.9);cursor:pointer;font-size:13px}.ck input{height:auto;min-width:0;width:auto;margin:0}.ck:has(input:checked){border-color:var(--gold);background:var(--soft);font-weight:600}
-.cpc{border:1px solid rgba(212,167,58,.45);border-radius:12px;padding:14px;margin-bottom:12px;background:rgba(255,255,255,.55)}.cpc .row{margin-bottom:10px}.cpc label{flex:1;min-width:200px}.cpc textarea{min-height:64px}.cpc .st{color:var(--mut);font-size:12.5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.cpc{border:1px solid rgba(var(--gold-rgb),.45);border-radius:12px;padding:14px;margin-bottom:12px;background:rgba(255,255,255,.55)}.cpc .row{margin-bottom:10px}.cpc label{flex:1;min-width:200px}.cpc textarea{min-height:64px}.cpc .st{color:var(--mut);font-size:12.5px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .pill{display:inline-block;background:var(--soft);color:#6b4a00;border-radius:10px;padding:1px 8px;font-size:12px;margin:1px 2px 1px 0}.pill.S{background:#fbeccb;color:#8a5a00}.pill.I{background:#dbe8f7;color:#1f4f8a}.pill.A{background:#f8d9da;color:var(--pri)}.pill.B{background:#e6dcf3;color:#5b2d8a}
 .rb{display:inline-flex;margin-right:6px}.rb input{display:none}.rb span{padding:5px 10px;border-radius:7px;border:1px solid rgba(120,100,60,.3);background:#fff;cursor:pointer;font-weight:600;font-size:13px;min-width:66px;text-align:center;transition:.12s;display:block}.rb input:checked+span{color:#fff;border-color:transparent}.rb.H input:checked+span{background:var(--ok)}.rb.S input:checked+span{background:#c98a0a}.rb.I input:checked+span{background:#2f6fb5}.rb.A input:checked+span{background:var(--pri)}.rb.B input:checked+span{background:#7a3fb0}
 .lg{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px}.lg i{display:inline-block;width:16px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}.chg{font-weight:700;color:var(--mut);white-space:nowrap}.chg.up{color:var(--ok)}.chg.dn{color:var(--pri)}
@@ -50,57 +108,109 @@ button{font:inherit;height:36px;padding:0 16px;border:0;border-radius:8px;backgr
 
 /* ===== halaman masuk (login) ===== */
 body.kunci>aside,body.kunci>.wrap{display:none}
-.brand i.has{background:none}.brand i img{width:100%;height:100%;object-fit:contain;border-radius:9px}.brand div{min-width:0}.brand small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+.brand i.has{background:none}.brand i img{width:100%;height:100%;object-fit:contain;border-radius:9px}.brand div{min-width:0}.brand .bn{font-size:14px;line-height:1.25}.brand .bn small{display:block;margin-top:3px;font-size:11.5px;font-weight:500}.brand small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
 .msw{display:flex;gap:4px;margin:4px 0 12px;padding:3px;border-radius:10px;background:rgba(128,128,128,.16)}.msw button{flex:1;border:0;background:transparent;color:inherit;padding:7px 4px;border-radius:8px;font-size:12.5px;cursor:pointer;box-shadow:none}.msw button.on{background:var(--pri);color:#fff;font-weight:700}
-.usr{margin-top:18px;padding:14px 8px 4px;border-top:1px solid rgba(212,167,58,.25);font-size:12.5px;color:#9d9684}.usr b{display:block;color:#f3d98b;font-size:14px;margin:1px 0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.usr small{display:block;margin:-6px 0 8px;font-size:11px;color:#9d9684}.usr a{display:inline-block;padding:6px 14px;margin:0;border:1px solid rgba(212,167,58,.45);color:#f3d98b}.usr a:hover{background:rgba(212,167,58,.16)}
-.logo-prev{width:84px;height:84px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 35% 30%,#2a2119,#0d0a08);box-shadow:0 0 0 3px #d4a73a,0 6px 18px rgba(0,0,0,.25)}.logo-prev img{width:78%;height:78%;object-fit:contain}.logo-prev span{font:600 28px Palatino,Georgia,serif;color:#e8c872}
+.usr{margin-top:18px;padding:14px 8px 4px;border-top:1px solid rgba(var(--gold-rgb),.25);font-size:12.5px;color:#9d9684}.usr b{display:block;color:var(--gold2);font-size:14px;margin:1px 0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.usr small{display:block;margin:-6px 0 8px;font-size:11px;color:#9d9684}.usr a{display:inline-block;padding:6px 14px;margin:0;border:1px solid rgba(var(--gold-rgb),.45);color:var(--gold2)}.usr a:hover{background:rgba(var(--gold-rgb),.16)}
+.logo-prev{width:84px;height:84px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 35% 30%,#2a2119,#0d0a08);box-shadow:0 0 0 3px var(--gold),0 6px 18px rgba(0,0,0,.25)}.logo-prev img{width:78%;height:78%;object-fit:contain}.logo-prev span{font:600 28px Palatino,Georgia,serif;color:#e8c872}
 .kodebox{font:600 21px/1.4 Consolas,"Courier New",monospace;letter-spacing:.08em;text-align:center;padding:14px 10px;margin:0 0 12px;border:1px dashed var(--gold);border-radius:10px;background:var(--soft);color:#4a3300;user-select:all}
 
-#lg{position:fixed;inset:0;z-index:200;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:#0a0807;color:#ece4d0;overflow:auto;transition:opacity .55s ease,transform .55s ease}
+#lg{position:fixed;inset:0;z-index:200;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:var(--lgbg);color:var(--lgT);overflow:auto;transition:opacity .55s ease,transform .55s ease}
 #lg[hidden]{display:none}#lg.out{opacity:0;transform:scale(1.015);pointer-events:none}
-#lg .lg-brand{position:relative;overflow:hidden;display:grid;place-items:center;padding:48px;background:radial-gradient(70% 60% at 28% 18%,rgba(179,25,31,.38),transparent 70%),radial-gradient(60% 60% at 82% 100%,rgba(212,167,58,.22),transparent 70%),#100c0a;border-right:1px solid rgba(212,167,58,.22)}
-#lg .guil{position:absolute;pointer-events:none;color:#d4a73a}#lg .guil.a{width:1000px;height:1000px;left:-470px;bottom:-590px;opacity:.5;animation:lgspin 260s linear infinite}#lg .guil.b{width:520px;height:520px;right:-210px;top:-230px;opacity:.38;animation:lgspin 200s linear infinite reverse}
+#lg .lg-brand{position:relative;overflow:hidden;display:grid;place-items:center;padding:48px;background:radial-gradient(70% 60% at 28% 18%,rgba(var(--lgb-rgb),.38),transparent 70%),radial-gradient(60% 60% at 82% 100%,rgba(var(--lg-rgb),.22),transparent 70%),var(--lgbg2);border-right:1px solid rgba(var(--lg-rgb),.22)}
+#lg .guil{position:absolute;pointer-events:none;color:var(--lg1)}#lg .guil.a{width:1000px;height:1000px;left:-470px;bottom:-590px;opacity:.5;animation:lgspin 260s linear infinite}#lg .guil.b{width:520px;height:520px;right:-210px;top:-230px;opacity:.38;animation:lgspin 200s linear infinite reverse}
 @keyframes lgspin{to{transform:rotate(360deg)}}
+/* ===== model tampilan tambahan: Aurora, Senja, Porselen ===== */
+.pals .pd.sp{margin-left:6px}.pals .pd{width:22px;height:22px;min-width:22px}
+html[data-pal=aurora] body::before{background:radial-gradient(52% 46% at 90% 4%,rgba(124,92,255,.42),transparent 70%),radial-gradient(44% 46% at 4% 36%,rgba(22,212,184,.22),transparent 70%),radial-gradient(42% 40% at 62% 104%,rgba(255,92,168,.20),transparent 70%)}
+html[data-pal=aurora][data-theme=light] body::before{opacity:.55}
+html[data-pal=aurora] .card,html[data-pal=aurora] .kpi{border-radius:20px;-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%)}
+html[data-pal=aurora] header{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html[data-pal=aurora] aside a.on{background:linear-gradient(90deg,#7054f6,#16d4b8)}
+html[data-pal=aurora] #lg h1{background:linear-gradient(90deg,#d6c9ff,#7ff0dd);-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-pal=aurora] #lg .sk{color:#b9a9ff}
+html[data-pal=aurora] #lg .gold{color:#fff;background:linear-gradient(135deg,#8a6dff,#4f7dff 55%,#16d4b8);box-shadow:0 8px 28px rgba(112,84,246,.4),inset 0 1px 0 rgba(255,255,255,.4)}
+html[data-pal=aurora] #lg .lg-brand{background:radial-gradient(60% 55% at 22% 14%,rgba(124,92,255,.5),transparent 70%),radial-gradient(55% 55% at 86% 96%,rgba(22,212,184,.3),transparent 70%),radial-gradient(40% 40% at 80% 10%,rgba(255,92,168,.2),transparent 70%),#0a0720}
+html[data-pal=aurora] #lg .mdl .ring{background:conic-gradient(from 0deg,#5a3fe0,#16d4b8,#9b86ff,#d6fff6,#5a3fe0)}
+html[data-pal=aurora] #lg .mdl .core span{color:#d6c9ff}
+html[data-pal=senja] body::before{background:radial-gradient(48% 44% at 88% 6%,var(--glowa),transparent 70%),radial-gradient(52% 46% at 8% 92%,var(--glowb),transparent 70%)}
+html[data-pal=senja] .card,html[data-pal=senja] .kpi{border-radius:18px}
+html[data-pal=senja] aside a.on{background:linear-gradient(90deg,var(--pri),var(--gold))}
+html[data-pal=senja] #lg h1{background:linear-gradient(90deg,#ffd3b0,#ff8f6b 55%,#ff5f8a);-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-pal=senja] #lg .gold{color:#fff;background:linear-gradient(135deg,#ff5f8a,#ff8f4d 60%,#ffc15a);box-shadow:0 8px 28px rgba(255,95,138,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+html[data-pal=senja] #lg .lg-brand{background:radial-gradient(70% 60% at 28% 16%,rgba(255,95,138,.42),transparent 70%),radial-gradient(60% 60% at 84% 100%,rgba(255,167,70,.32),transparent 70%),#1a0b16}
+html[data-pal=senja] #lg .mdl .ring{background:conic-gradient(from 0deg,#b32a55,#ffc15a,#ff6f61,#fff0d6,#b32a55)}
+
+html[data-pal=sakura] .card,html[data-pal=sakura] .kpi{border-radius:20px}
+html[data-pal=sakura] aside a.on{background:linear-gradient(90deg,var(--pri),#e873c0);box-shadow:0 6px 16px rgba(var(--pri-rgb),.25)}
+html[data-pal=sakura] button{border-radius:10px}
+html[data-pal=sakura] body::before{background:radial-gradient(46% 42% at 90% 4%,var(--glowa),transparent 70%),radial-gradient(48% 44% at 6% 96%,var(--glowb),transparent 70%)}
+html[data-pal=sakura] #lg{background:hsl(336 100% 98%)}
+html[data-pal=sakura] #lg .lg-brand{background:radial-gradient(60% 50% at 20% 12%,rgba(255,200,225,.55),transparent 70%),radial-gradient(55% 55% at 92% 100%,rgba(157,77,203,.5),transparent 70%),linear-gradient(160deg,#f2559a,#c2185b 58%,#7b1fa2);border-right:0}
+html[data-pal=sakura] #lg .lg-brand h1{background:none;-webkit-background-clip:initial;background-clip:initial;color:#fff}
+html[data-pal=sakura] #lg .lg-brand .sk{color:#ffe0ef}html[data-pal=sakura] #lg .lg-brand .lg-note{color:#ffd0e6}
+html[data-pal=sakura] #lg .guil{color:#fff}
+html[data-pal=sakura] #lg .lg-brand .mdl .ring{background:conic-gradient(from 0deg,#ffb3d4,#fff,#ff8fc0,#fff,#ffb3d4);box-shadow:0 0 70px rgba(255,170,210,.5)}
+html[data-pal=sakura] #lg .lg-brand .mdl .core{background:radial-gradient(circle at 35% 30%,#d6307d,#7d0f45)}html[data-pal=sakura] #lg .lg-brand .mdl .core span{color:#fff}
+html[data-pal=sakura] #lg .lg-form{background:hsl(336 100% 99%)}
+html[data-pal=sakura] #lg .lg-card{border-radius:22px;border-color:hsl(336 36% 90%);box-shadow:0 24px 60px rgba(190,40,100,.14)}
+html[data-pal=sakura] #lg .gold{background:linear-gradient(135deg,#ee4d8f,#c2185b);box-shadow:0 10px 26px rgba(211,29,102,.32),inset 0 1px 0 rgba(255,255,255,.35)}
+html[data-pal=porselen] .card,html[data-pal=porselen] .kpi{border-radius:18px}
+html[data-pal=porselen] h1,html[data-pal=porselen] h2,html[data-pal=porselen] h3{letter-spacing:-.015em}
+html[data-pal=porselen] aside a.on{background:var(--pri);box-shadow:0 6px 16px rgba(var(--pri-rgb),.28)}
+html[data-pal=porselen] button{border-radius:10px}
+html[data-pal=porselen] #lg{background:#fff}
+html[data-pal=porselen] #lg .lg-brand{background:radial-gradient(70% 60% at 18% 12%,rgba(130,160,255,.5),transparent 70%),radial-gradient(50% 50% at 90% 100%,rgba(243,95,58,.35),transparent 70%),linear-gradient(160deg,#2447e8,#0b1a66);border-right:0}
+html[data-pal=porselen] #lg .lg-brand h1{background:none;-webkit-background-clip:initial;background-clip:initial;color:#fff}
+html[data-pal=porselen] #lg .lg-brand .sk{color:#d3ddff}html[data-pal=porselen] #lg .lg-brand .lg-note{color:#b9c8fa}
+html[data-pal=porselen] #lg .guil{color:#fff}
+html[data-pal=porselen] #lg .lg-brand .mdl .ring{background:conic-gradient(from 0deg,#8fa6ff,#fff,#6c88ff,#fff,#8fa6ff);box-shadow:0 0 70px rgba(150,175,255,.45)}
+html[data-pal=porselen] #lg .lg-brand .mdl .core{background:radial-gradient(circle at 35% 30%,#2a47c8,#0b1a66)}html[data-pal=porselen] #lg .lg-brand .mdl .core span{color:#fff}
+html[data-pal=porselen] #lg .lg-form{background:#fff}
+html[data-pal=porselen] #lg .lg-card{border-radius:20px;border-color:hsl(222 28% 90%)}
+html[data-pal=porselen] #lg .gold{background:linear-gradient(135deg,#2a52f0,#143deb);box-shadow:0 10px 26px rgba(20,61,235,.32),inset 0 1px 0 rgba(255,255,255,.3)}
+
+.pals{display:inline-flex;gap:7px;align-items:center}.pals .pd{width:24px;height:24px;min-width:24px;padding:0;border-radius:50%;border:0;box-shadow:0 0 0 1px rgba(128,128,128,.45);transition:box-shadow .15s,transform .15s}.pals .pd:hover{transform:scale(1.12);box-shadow:0 0 0 1px rgba(128,128,128,.45)}.pals .pd.on{box-shadow:0 0 0 2px var(--card,#fff),0 0 0 4px var(--pri,#888)}
+#lg .lgpal{position:absolute;top:18px;right:20px;z-index:2}#lg .lgpal .pd.on{box-shadow:0 0 0 2px var(--lgbg),0 0 0 4px var(--lg1)}
 #lg .lg-in{position:relative;text-align:center;max-width:440px}
-#lg h1{margin:30px 0 8px;font:600 40px/1.12 "Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;letter-spacing:.01em;background:linear-gradient(180deg,#fff3c9,#d9ae45 70%,#b88a2a);-webkit-background-clip:text;background-clip:text;color:transparent}
-#lg .sk{margin:0 0 18px;font:italic 19px/1.4 "Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;color:#e8d49a}
-#lg .lg-note{margin:0 auto;max-width:360px;color:#a8a08a;font-size:14px;line-height:1.65}
+#lg h1{margin:30px 0 8px;font:600 40px/1.12 "Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;letter-spacing:.01em;background:linear-gradient(180deg,var(--lg4),var(--lg1) 70%,var(--lg3));-webkit-background-clip:text;background-clip:text;color:transparent}
+#lg .sk{margin:0 0 18px;font:italic 19px/1.4 "Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;color:var(--lg2)}
+#lg .lg-note{margin:0 auto;max-width:360px;color:var(--lgM);font-size:14px;line-height:1.65}
 #lg .mdl{position:relative;display:grid;place-items:center;margin:0 auto;width:176px;height:176px}
-#lg .mdl .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#6b4e12,#f3d98b,#a47a1e,#fff1c4,#7a5a16,#f3d98b,#6b4e12);animation:lgspin 18s linear infinite;box-shadow:0 0 70px rgba(212,167,58,.3),0 0 0 1px rgba(255,235,170,.25)}
-#lg .mdl .core{position:relative;width:calc(100% - 14px);height:calc(100% - 14px);border-radius:50%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 35% 30%,#2c2219,#0d0a08);box-shadow:inset 0 0 0 2px rgba(0,0,0,.65),inset 0 8px 20px rgba(255,255,255,.05)}
-#lg .mdl .core img{width:78%;height:78%;object-fit:contain}#lg .mdl .core span{font:600 56px "Palatino Linotype",Palatino,Georgia,serif;color:#e8c872;letter-spacing:.02em}
+#lg .mdl .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,var(--lg3),var(--lg2),var(--lg1),var(--lg4),var(--lg3),var(--lg2),var(--lg3));animation:lgspin 18s linear infinite;box-shadow:0 0 70px rgba(var(--lg-rgb),.3),0 0 0 1px rgba(var(--lgh-rgb),.25)}
+#lg .mdl .core{position:relative;width:calc(100% - 14px);height:calc(100% - 14px);border-radius:50%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 35% 30%,var(--lgc1),var(--lgc2));box-shadow:inset 0 0 0 2px rgba(0,0,0,.65),inset 0 8px 20px rgba(255,255,255,.05)}
+#lg .mdl .core img{width:78%;height:78%;object-fit:contain}#lg .mdl .core span{font:600 56px "Palatino Linotype",Palatino,Georgia,serif;color:var(--lg2);letter-spacing:.02em}
 #lg .mdl.sm{width:88px;height:88px}#lg .mdl.sm .core span{font-size:30px}
 #lg .lg-mini{display:none;margin-bottom:22px}
 #lg .lg-form{display:grid;place-items:center;padding:40px 28px;position:relative}
-#lg .lg-card{width:min(420px,100%);padding:38px 34px 30px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid rgba(212,167,58,.34);box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,235,170,.2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:lgin .7s cubic-bezier(.2,.7,.2,1) both}
+#lg .lg-card{width:min(420px,100%);padding:38px 34px 30px;border-radius:18px;background:var(--lgcard);border:1px solid rgba(var(--lg-rgb),.34);box-shadow:var(--lgsh),inset 0 1px 0 rgba(var(--lgh-rgb),.2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:lgin .7s cubic-bezier(.2,.7,.2,1) both}
 @keyframes lgin{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 #lg .lg-card.shake{animation:lgshake .42s}@keyframes lgshake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
-#lg h2{margin:0 0 6px;font:600 29px/1.2 "Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;color:#f6e7bd}
-#lg .sub{margin:0 0 24px;color:#a8a08a;font-size:14px}
-#lg .fld{margin-bottom:16px}#lg .fld>label{display:block;margin-bottom:6px;color:#d8cba6;font-size:13px;font-weight:600}
-#lg .inp{position:relative;display:flex;align-items:center}#lg .inp>svg{position:absolute;left:13px;width:18px;height:18px;color:#a9894a;pointer-events:none;transition:color .2s}
-#lg .inp input{width:100%;height:46px;padding:0 44px 0 42px;font-size:15px;color:#fbf3dc;background:rgba(0,0,0,.42);border:1px solid rgba(212,167,58,.26);border-radius:10px;transition:border-color .2s,box-shadow .2s,background .2s}
-#lg .inp input::placeholder{color:#6f6753}#lg .inp input:hover{border-color:rgba(212,167,58,.5)}
-#lg .inp input:focus{outline:0;border-color:#e3bd5a;background:rgba(0,0,0,.55);box-shadow:0 0 0 3px rgba(212,167,58,.2)}#lg .inp:focus-within>svg{color:#f3d98b}
+#lg h2{margin:0 0 6px;font:600 29px/1.2 "Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;color:var(--lgH)}
+#lg .sub{margin:0 0 24px;color:var(--lgM);font-size:14px}
+#lg .fld{margin-bottom:16px}#lg .fld>label{display:block;margin-bottom:6px;color:var(--lgT2);font-size:13px;font-weight:600}
+#lg .inp{position:relative;display:flex;align-items:center}#lg .inp>svg{position:absolute;left:13px;width:18px;height:18px;color:var(--lg1);pointer-events:none;transition:color .2s}
+#lg .inp input{width:100%;height:46px;padding:0 44px 0 42px;font-size:15px;color:var(--lgT);background:var(--lginp);border:1px solid rgba(var(--lg-rgb),.26);border-radius:10px;transition:border-color .2s,box-shadow .2s,background .2s}
+#lg .inp input::placeholder{color:var(--lgM)}#lg .inp input:hover{border-color:rgba(var(--lg-rgb),.5)}
+#lg .inp input:focus{outline:0;border-color:var(--lg1);background:var(--lginpf);box-shadow:0 0 0 3px rgba(var(--lg-rgb),.2)}#lg .inp:focus-within>svg{color:var(--lg2)}
 #lg .inp input.kd{letter-spacing:.14em;font-family:Consolas,"Courier New",monospace;text-transform:uppercase}
-#lg .eye{position:absolute;right:4px;height:38px;width:38px;padding:0;display:grid;place-items:center;background:none;color:#a9894a;border-radius:8px;box-shadow:none}#lg .eye:hover{color:#f3d98b;background:rgba(255,255,255,.06);transform:none;box-shadow:none}#lg .eye svg{width:19px;height:19px}
-#lg .caps{margin-top:6px;font-size:12.5px;color:#f3d98b}
-#lg .meter{display:flex;gap:5px;margin-top:8px}#lg .meter i{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.1);transition:background .25s}#lg .meter i.on1{background:#c0392b}#lg .meter i.on2{background:#d98e2b}#lg .meter i.on3{background:#c9b037}#lg .meter i.on4{background:#3fae7d}#lg .mtx{font-size:12px;color:#8f8772;margin-top:5px}
-#lg .lg-err{min-height:20px;margin:2px 0 12px;font-size:13.5px;color:#ff9b93}#lg .lg-err.ok{color:#8fe0b8}
-#lg .gold{position:relative;overflow:hidden;width:100%;height:48px;border-radius:10px;font-size:15.5px;font-weight:700;letter-spacing:.02em;color:#1b1406;background:linear-gradient(135deg,#f8e29a,#d4a73a 55%,#b88a2a);box-shadow:0 8px 24px rgba(212,167,58,.28),inset 0 1px 0 rgba(255,255,255,.55)}
+#lg .eye{position:absolute;right:4px;height:38px;width:38px;padding:0;display:grid;place-items:center;background:none;color:var(--lg1);border-radius:8px;box-shadow:none}#lg .eye:hover{color:var(--lg2);background:rgba(255,255,255,.06);transform:none;box-shadow:none}#lg .eye svg{width:19px;height:19px}
+#lg .caps{margin-top:6px;font-size:12.5px;color:var(--lg2)}
+#lg .meter{display:flex;gap:5px;margin-top:8px}#lg .meter i{flex:1;height:4px;border-radius:4px;background:var(--lgtr);transition:background .25s}#lg .meter i.on1{background:#c0392b}#lg .meter i.on2{background:#d98e2b}#lg .meter i.on3{background:#c9b037}#lg .meter i.on4{background:#3fae7d}#lg .mtx{font-size:12px;color:var(--lgM);margin-top:5px}
+#lg .lg-err{min-height:20px;margin:2px 0 12px;font-size:13.5px;color:var(--lgerr)}#lg .lg-err.ok{color:var(--lgok)}
+#lg .gold{position:relative;overflow:hidden;width:100%;height:48px;border-radius:10px;font-size:15.5px;font-weight:700;letter-spacing:.02em;color:var(--lgbt);background:linear-gradient(135deg,var(--lg2),var(--lg1) 55%,var(--lg3));box-shadow:0 8px 24px rgba(var(--lg-rgb),.28),inset 0 1px 0 rgba(255,255,255,.55)}
 #lg .gold::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-120%);transition:transform .7s}
-#lg .gold:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 12px 30px rgba(212,167,58,.4),inset 0 1px 0 rgba(255,255,255,.55)}#lg .gold:hover:not(:disabled)::after{transform:translateX(120%)}#lg .gold:disabled{opacity:.7;cursor:wait}
-#lg .gold:focus-visible,#lg .lnk:focus-visible,#lg .eye:focus-visible,#lg .gh:focus-visible{outline:2px solid #f3d98b;outline-offset:2px}
-#lg .gh{width:100%;height:42px;margin-top:10px;background:transparent;color:#f3d98b;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(212,167,58,.45)}#lg .gh:hover{background:rgba(212,167,58,.12);transform:none;box-shadow:inset 0 0 0 1px rgba(212,167,58,.7)}
-#lg .lnk{display:block;margin:16px auto 0;height:auto;padding:4px 6px;background:none;color:#c9a95a;font-weight:500;font-size:13.5px;box-shadow:none}#lg .lnk:hover{color:#f3d98b;transform:none;box-shadow:none;text-decoration:underline}
-#lg .kbox{font:600 23px/1.4 Consolas,"Courier New",monospace;letter-spacing:.1em;text-align:center;padding:16px 8px;margin:0 0 14px;border-radius:12px;color:#f6e3a1;background:rgba(0,0,0,.45);border:1px dashed rgba(212,167,58,.6);user-select:all}
-#lg .warn{padding:11px 13px;margin:0 0 14px;border-radius:10px;font-size:13px;line-height:1.55;color:#f1d99a;background:rgba(212,167,58,.1);border:1px solid rgba(212,167,58,.3)}
-#lg .cb{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;font-size:13.5px;color:#d8cba6;cursor:pointer}#lg .cb input{width:18px;height:18px;margin-top:2px;accent-color:#d4a73a;flex-shrink:0}
-#lg .ft{position:absolute;bottom:16px;left:0;right:0;text-align:center;font-size:12.5px;letter-spacing:.02em;color:#a39a82}
+#lg .gold:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 12px 30px rgba(var(--lg-rgb),.4),inset 0 1px 0 rgba(255,255,255,.55)}#lg .gold:hover:not(:disabled)::after{transform:translateX(120%)}#lg .gold:disabled{opacity:.7;cursor:wait}
+#lg .gold:focus-visible,#lg .lnk:focus-visible,#lg .eye:focus-visible,#lg .gh:focus-visible{outline:2px solid var(--lg2);outline-offset:2px}
+#lg .gh{width:100%;height:42px;margin-top:10px;background:transparent;color:var(--lg2);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(var(--lg-rgb),.45)}#lg .gh:hover{background:rgba(var(--lg-rgb),.12);transform:none;box-shadow:inset 0 0 0 1px rgba(var(--lg-rgb),.7)}
+#lg .lnk{display:block;margin:16px auto 0;height:auto;padding:4px 6px;background:none;color:var(--lg1);font-weight:500;font-size:13.5px;box-shadow:none}#lg .lnk:hover{color:var(--lg2);transform:none;box-shadow:none;text-decoration:underline}
+#lg .kbox{font:600 23px/1.4 Consolas,"Courier New",monospace;letter-spacing:.1em;text-align:center;padding:16px 8px;margin:0 0 14px;border-radius:12px;color:var(--lg2);background:var(--lginp);border:1px dashed rgba(var(--lg-rgb),.6);user-select:all}
+#lg .warn{padding:11px 13px;margin:0 0 14px;border-radius:10px;font-size:13px;line-height:1.55;color:var(--lgH);background:rgba(var(--lg-rgb),.1);border:1px solid rgba(var(--lg-rgb),.3)}
+#lg .cb{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;font-size:13.5px;color:var(--lgT2);cursor:pointer}#lg .cb input{width:18px;height:18px;margin-top:2px;accent-color:var(--lg1);flex-shrink:0}
+#lg .ft{position:absolute;bottom:16px;left:0;right:0;text-align:center;font-size:12.5px;letter-spacing:.02em;color:var(--lgM)}
 @media(max-width:860px){#lg{grid-template-columns:1fr}#lg .lg-brand{display:none}#lg .lg-mini{display:block}#lg .lg-form{padding:28px 16px 48px;align-content:center}#lg .lg-card{padding:28px 22px}#lg .lg-mini .mdl{width:96px;height:96px}}
 
 /* ===== tema terang / gelap + kenyamanan baca ===== */
-:root{color-scheme:light;--bg:#f4efe4;--glowa:rgba(179,25,31,.08);--glowb:rgba(212,167,58,.16);--ink:#1c1a17;--mut:#625d50;--line:#e8e1cf;--soft:#f7ecd0;--soft-ink:#6b4a00;--ok:#0f7a56;--bad:#b3191f;
+:root{color-scheme:light;--bg:#f4efe4;--glowa:rgba(var(--pri-rgb),.08);--glowb:rgba(var(--gold-rgb),.16);--ink:#1c1a17;--mut:#625d50;--line:#e8e1cf;--soft:#f7ecd0;--soft-ink:#6b4a00;--ok:#0f7a56;--bad:#b3191f;
 --side-bg:#fffdf8;--side-ink:#3a3427;--side-title:#2b2417;--side-mut:#7b7461;--side-bd:#e3dac0;--side-hover:#f3ecda;--usr-b:#5c4a1a;--usr-a:#6b4a00;--usr-bd:#d9c58a;
 --head-bg:rgba(255,253,248,.94);--head-bd:#dccfa8;--head-h:#3b2f1a;--head-p:#6f6a5e;--card:#fff;--card-bd:#e8e1cf;--card-sh:0 2px 14px rgba(70,55,20,.08);
 --th-bg:#f6f0df;--th-ink:#5c4a1a;--tw-bg:#fff;--tw-bd:#e6dcc0;--hov:#fbf6e8;--inp-bg:#fff;--inp-bd:#cfc6ad;--bar:#eadfc4;--ph:#a39a84;
@@ -116,7 +226,7 @@ html[data-theme=dark]{color-scheme:dark;--bg:#14100d;--glowa:rgba(179,25,31,.4);
 --pS-bg:#4a3710;--pS-ink:#f3cf7a;--pI-bg:#1c3552;--pI-ink:#9cc4f0;--pA-bg:#4d1f21;--pA-ink:#ff9b93;--pB-bg:#3a2a52;--pB-ink:#cfb4f0;
 --note-bg:#3a2f14;--note-ink:#f1d99a;--nr-bg:#4a1f21;--nr-bd:#7a3436;--ng-bg:#143a2b;--ng-bd:#2a6a50;--mb-bg:#211c17;--dbtn-bg:#2a241d;--dbtn-ink:#ff9b93;--dbtn-bd:#6a3a3a;--kod-ink:#f1d99a;
 --c-main:#ff6b63;--c-ok:#3fd19b;--grid:#3a3328;--axis:#d9d2bd;--axis2:#aca58f}
-body{background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55;transition:background .25s,color .25s}
+body{background:var(--bg);color:var(--ink);font-size:var(--fs);line-height:1.55;transition:background .25s,color .25s}
 body::before{background:radial-gradient(40% 40% at 78% 18%,var(--glowa),transparent 70%),radial-gradient(38% 38% at 18% 82%,var(--glowb),transparent 70%)}
 *{scrollbar-width:thin;scrollbar-color:var(--inp-bd) transparent}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -153,9 +263,58 @@ button.g{background:var(--soft);color:var(--soft-ink)}button.d{background:var(--
 .dist{display:grid;grid-template-columns:70px 1fr 34px;gap:8px 10px;align-items:center;font-size:13.5px}.dist .b{height:16px;border-radius:8px;background:var(--bar);overflow:hidden}.dist .b i{display:block;height:100%;border-radius:8px}
 .lst{margin:0;padding:0;list-style:none}.lst li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.lst li:last-child{border-bottom:0}.lst small{display:block;color:var(--mut);font-size:12.5px}
 .mut{color:var(--mut)}
+
+/* ===== tampilan HP dan tablet ===== */
+.mnb,.btm,#scrim,.thm{display:none}
+@media(max-width:960px){
+ body{height:100vh;height:100dvh}
+ aside{position:fixed;left:0;top:0;bottom:0;width:min(86vw,320px);z-index:70;transform:translateX(-106%);transition:transform .26s ease;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+ body.nav-open aside{transform:none;box-shadow:0 0 60px rgba(0,0,0,.5)}
+ .vd{flex-wrap:wrap}
+ #scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:65;opacity:0;pointer-events:none;transition:opacity .26s}body.nav-open #scrim{opacity:1;pointer-events:auto}
+ aside a{padding:13px 14px;font-size:15px}
+ header{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
+ header .mnb{display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:12px}
+ header .mnb svg{width:22px;height:22px}
+ header h1{font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+ header p{font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ header .hr{grid-column:1/-1;flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 6px;gap:8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ header .hr>*{flex:0 0 auto}header .hr select{max-width:none}
+ main{padding:14px 12px calc(90px + env(safe-area-inset-bottom))}
+ .card{padding:14px;border-radius:16px}.card p,.note,.hint{overflow-wrap:anywhere}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpi{padding:12px}.kpi b{font-size:24px}
+ .row{gap:10px}.row label{flex:1 1 150px;min-width:0}.row input,.row select,.row textarea{min-width:0;width:100%}
+ .row>button{flex:1 1 auto}
+ .g2,.cards{grid-template-columns:minmax(0,1fr)}.mgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+ button{white-space:normal;max-width:100%}.btm button{white-space:nowrap}
+ .cw svg{min-width:520px}
+ table.mrow,table.mrow tbody{display:block}table.mrow tr:first-child{display:none}
+ table.mrow tr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+ table.mrow td{display:block;padding:0;border:0;background:transparent!important}
+ table.mrow td:nth-child(1){color:var(--mut);font-size:13px;align-self:center}table.mrow td:nth-child(2){display:none}
+ table.mrow td:nth-child(3){font-weight:600;align-self:center;overflow-wrap:anywhere}
+ table.mrow td:nth-child(4){grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;white-space:normal!important}
+ table.mrow .rb span{min-height:40px;display:inline-flex;align-items:center;padding:0 14px}
+ header #pals,header #tm{display:none}
+ .thm{display:block;margin-top:14px;padding-top:12px;border-top:1px solid var(--side-bd,#ddd)}.thm small{display:block;margin-bottom:8px;color:var(--side-mut)}.thm .pals{margin-bottom:10px;flex-wrap:wrap}.thm button{width:100%}
+ input,select,textarea{font-size:16px}
+ button,.pd{min-height:42px}.pals .pd{min-height:0}
+ .tw{max-width:100%;-webkit-overflow-scrolling:touch}
+ table{font-size:13.5px}th,td{padding:9px 10px}
+ .ov{padding:12px}.mb{padding:18px;max-height:86vh;max-height:86dvh}.mb .acts{flex-wrap:wrap}.mb .acts button{flex:1 1 auto}
+ #toast{left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));max-width:none}
+ .btm{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--side-bg,#fff);border-top:1px solid var(--side-bd,#ddd);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+ .btm button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:6px 2px;border:0;border-radius:12px;background:transparent;color:var(--side-mut,#666);font-size:11.5px;font-weight:500;box-shadow:none;transform:none}
+ .btm button svg{width:23px;height:23px;flex:none}.btm button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .btm button.on{color:var(--pri);font-weight:700;background:rgba(var(--pri-rgb),.10)}
+ body.kunci .btm,body.kunci #scrim{display:none}
+}
+@media(max-width:560px){main{padding-left:10px;padding-right:10px}.kpis{gap:8px}.kpi b{font-size:22px}header h1{font-size:17px}}
+@media(min-width:961px){header .mnb{display:none}}
 </style></head><body class="kunci">
 <div id="toast"></div><div id="lg" role="main" aria-label="Halaman masuk"></div><aside id="nav"></aside>
-<div class="wrap"><header><div><h1 id="ht">Penilaian Guru</h1><p id="hs"></p></div><div class="hr"><button id="tm" class="tm" type="button" onclick="toggleTema()" aria-label="Ganti mode tampilan"></button><span id="sv" class="ok">Memuat…</span><span id="hb" style="white-space:nowrap"></span></div></header><div id="off">Koneksi ke database terputus. Perubahan terbaru mungkin belum tersimpan. Tutup lalu buka lagi aplikasinya bila pesan ini tidak hilang.</div><main><div id="app"><div class="empty">Memuat data dari database…</div></div></main><footer class="cred">Architected &amp; Developed by <b>Usman, S.Kom, Gr.</b></footer></div>
+<div id="scrim" onclick="navToggle(false)"></div><nav id="btm" class="btm" aria-label="Menu cepat"></nav>
+<div class="wrap"><header><button id="mnb" class="mnb" type="button" aria-label="Buka menu" onclick="navToggle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div><h1 id="ht">Penilaian Guru Mapel dan Wali Kelas</h1><p id="hs"></p></div><div class="hr"><span class="pals" id="pals" role="group" aria-label="Pilih model tampilan"></span><button id="tm" class="tm" type="button" onclick="toggleTema()" aria-label="Ganti mode tampilan"></button><span id="sv" class="ok">Memuat…</span><span id="hb" style="white-space:nowrap"></span></div></header><div id="off">Koneksi ke database terputus. Perubahan terbaru mungkin belum tersimpan. Tutup lalu buka lagi aplikasinya bila pesan ini tidak hilang.</div><main><div id="app"><div class="empty">Memuat data dari database…</div></div></main><footer class="cred">Architected &amp; Developed by <b>Usman, S.Kom, Gr.</b></footer></div>
 <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" hidden><input type="file" id="imp" accept=".xlsx,.json" hidden><input type="file" id="impS" accept=".xlsx" hidden>
 <script>
 'use strict';
@@ -306,7 +465,10 @@ const trSet=v=>{TRS=v;render();$('main').scrollTop=0},trScope=v=>{TRM=+v;render(
 /* ===== dashboard ===== */
 const CREDIT='Architected & Developed by Usman, S.Kom, Gr.';let INFO_L=null;
 const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
-function applyTema(t){document.documentElement.setAttribute('data-theme',t);const b=document.getElementById('tm');if(b){b.innerHTML=t==='dark'?SUN:MOON;b.title=t==='dark'?'Beralih ke mode terang':'Beralih ke mode gelap';b.setAttribute('aria-label',b.title)}}
+const PALC={klasik:['#b3191f','#d4a73a'],samudra:['#0b6a97','#e09b1f'],rimba:['#1b6b42','#d9a928'],kertas:['#2f4aa3','#f4f3ee'],aurora:['#7054f6','#16d4b8'],senja:['#c41d3e','#fa820e'],porselen:['#143deb','#f35f3a'],sakura:['#d31d66','#ee8fbb']};
+const palDots=()=>Object.keys(PALC).map(k=>`<button type="button" class="pd ${palNow()===k?'on':''} ${k==='aurora'?'sp':''}" data-p="${k}" title="${PALS[k].nama}" aria-label="Tampilan ${PALS[k].nama}" aria-pressed="${palNow()===k}" onclick="setPal('${k}')" style="background:linear-gradient(135deg,${PALC[k][0]} 52%,${PALC[k][1]} 52%)"></button>`).join('');
+function setPal(k){try{localStorage.setItem('pal',k)}catch(x){}const m=PALS[k].mode;if(m){try{localStorage.setItem('tema',m)}catch(x){}document.documentElement.setAttribute('data-theme',m);const b=document.getElementById('tm');if(b){b.innerHTML=m==='dark'?SUN:MOON}}palApply();document.querySelectorAll('.pals').forEach(el=>el.innerHTML=palDots())}
+function applyTema(t){document.documentElement.setAttribute('data-theme',t);palApply();const pe=document.getElementById('pals');if(pe&&!pe.firstChild)pe.innerHTML=palDots();const b=document.getElementById('tm');if(b){b.innerHTML=t==='dark'?SUN:MOON;b.title=t==='dark'?'Beralih ke mode terang':'Beralih ke mode gelap';b.setAttribute('aria-label',b.title)}}
 function toggleTema(){const t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';try{localStorage.setItem('tema',t)}catch(x){}applyTema(t)}
 function dashHtml(){const tg=today(),sapa=PUB.guru||PUB.nama||'';
  const hello=`<div class="card"><div class="hello"><div><h2>Selamat datang${sapa?', '+e(sapa):''}</h2><p>${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${PUB.sekolah?' · '+e(PUB.sekolah):''} · ${perTxt()}</p></div><div class="qa"><button onclick="go('absen')">Isi absensi</button><button onclick="go('catat')">Catat penilaian</button><button class="g" onclick="go('tren')">Perkembangan siswa</button><button class="g" onclick="go('rank')">Peringkat nilai</button></div></div></div>`;
@@ -334,7 +496,7 @@ function dashHtml(){const tg=today(),sapa=PUB.guru||PUB.nama||'';
  const trn=`<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><h3 style="margin:0">Perkembangan rata-rata nilai semua siswa</h3><span style="display:flex;gap:8px;flex-wrap:wrap">${chartTg()}<button class="g d n" onclick="go('tren')">Lihat per siswa</button></span></div>${ks.length?verdict('Rata-rata semua siswa',dpt)+drawChart(dit,{})+readHint:'<p class="hint">Belum ada nilai.</p>'}</div>`;
  const cd=INFO&&INFO.cadangan&&INFO.cadangan[0]?e(new Date(INFO.cadangan[0].waktu).toLocaleString('id-ID')):INFO?'belum ada salinan':'memuat\u2026';
  const set=`<div class="card"><h3 style="margin-bottom:8px">Pengaturan &amp; data</h3><ul class="lst"><li><span>Tahun ajaran / semester</span><b>${perTA(PK)} \u00b7 ${perSm(PK)}</b></li><li><span>KKM</span><b>${S.kkm}</b></li><li><span>Bobot (Formatif / Sumatif / STS / SAS)</span><b>${S.bobot.fm} / ${S.bobot.sm} / ${S.bobot.st} / ${S.bobot.sa}</b></li><li><span>Pengurangan poin per kejadian</span><b>${KS5.map(k=>ST[k]+' '+PN()[k]).join(' \u00b7 ')}</b></li><li><span>Salinan database terakhir</span><b>${cd}</b></li><li><span>Versi aplikasi</span><b>${e(INFO?.versi||'-')}</b></li></ul><div class="row" style="margin:12px 0 0"><button class="g d n" onclick="go('atur')">Buka pengaturan</button></div></div>`;
- return hello+kp+tb+`<div class="g2">${hdr}${dst}</div><div class="g2">${att}${rec}</div>`+trn+`<div class="g2">${set}<div class="card"><h3 style="margin-bottom:8px">Tentang aplikasi</h3><p style="margin:0 0 4px"><b>Penilaian Guru Mapel</b></p><p class="hint" style="margin:0 0 8px">Pencatatan absensi, penilaian, capaian pembelajaran, dan persiapan e-rapor untuk guru mata pelajaran.</p><p style="margin:0">${e(CREDIT)}</p><p class="hint" style="margin:6px 0 0">\u00a9 ${new Date().getFullYear()} Hak cipta dilindungi.</p></div></div>`}
+ return hello+kp+tb+`<div class="g2">${hdr}${dst}</div><div class="g2">${att}${rec}</div>`+trn+`<div class="g2">${set}<div class="card"><h3 style="margin-bottom:8px">Tentang aplikasi</h3><p style="margin:0 0 4px"><b>Penilaian Guru Mapel dan Wali Kelas</b></p><p class="hint" style="margin:0 0 8px">Pencatatan absensi, penilaian, capaian pembelajaran, dan persiapan e-rapor untuk guru mata pelajaran, serta ketidakhadiran, catatan, peringkat, dan kenaikan kelas untuk wali kelas.</p><p style="margin:0">${e(CREDIT)}</p><p class="hint" style="margin:6px 0 0">\u00a9 ${new Date().getFullYear()} Hak cipta dilindungi.</p></div></div>`}
 /* ===== akhir dashboard ===== */
 const n0=x=>x==null?'-':Math.round(x),fm=f=>f==null?'-':`<span class="${f>=S.kkm?'ok':'bad'}">${f}</span>`;
 const selA=()=>`<label>Kelas ajar<select onchange="chgAj(this.value)">${S.ajar.map(a=>`<option value="${a.id}" ${a.id===ca().id?'selected':''}>${e(lab(a))}</option>`).join('')}</select></label>`;
@@ -399,6 +561,13 @@ function rankHtml(){const a=ca();if(!a)return none;
  return head+`<div class="card">${rows.length?`<div class="tw"><table><tr>${th.map(t=>`<th>${t}</th>`).join('')}</tr>${rows.map(x=>`<tr>${tr(x).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`:'<div class="empty">Belum ada siswa.</div>'}</div>`}
 function deskripsiCard(a){return `<div class="card"><h3 style="margin-bottom:10px">Deskripsi untuk e-rapor</h3><div class="row"><button class="g" onclick="copyCol('fin')">Salin kolom nilai</button><button class="g" onclick="copyCol('desc')">Salin kolom deskripsi</button><button class="g" onclick="copyCol('abs')">Salin kolom S / I / A / B</button><button class="g" onclick="copyCol('all')">Salin semuanya</button><button onclick="toggleDone()">${isDone(a)?'Batalkan tanda selesai':'Tandai sudah masuk e-rapor'}</button></div><p class="hint">Urutan siswa sama dengan daftar kelas. Klik teks deskripsi atau tombol Salin untuk menyalin satu per satu. Tanda "sudah masuk e-rapor" dilepas otomatis bila ada nilai atau absensi baru.</p>
  <div class="tw"><table><tr><th>No</th><th>Nama</th><th>Nilai</th><th>S</th><th>I</th><th>A</th><th>B</th><th>Deskripsi gabungan</th><th></th>${mp(a).cp.map((c,j)=>`<th>${e(c.kode||('CP '+(j+1)))}<br><small style="font-weight:400">${e(c.nama||'')}</small></th>`).join('')}</tr>${sis(a.kelas).map((s,i)=>{const r=calc(a.id,s.id),cr=cpRows(a.id,s.id);return `<tr><td>${i+1}</td><td>${e(s.nama)}</td><td>${fm(r.fin)}</td><td>${r.abs.S}</td><td>${r.abs.I}</td><td>${r.abs.A}</td><td>${r.abs.B}</td><td class="ds" onclick="cd('${s.id}')">${e(r.desc)}</td><td><button class="g d" style="box-shadow:none" onclick="cd('${s.id}')">Salin</button></td>${cr.map(x=>`<td class="ds" title="Klik untuk menyalin" onclick="copyCell('${s.id}','${x.c.id}')">${e(x.text)}</td>`).join('')}</tr>`}).join('')}</table></div></div>`+cpCard(a)}
+/* ===== navigasi HP: laci menu dan bilah bawah ===== */
+const NAVI={dash:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',absen:'M9 12l2 2 4-4M12 3a9 9 0 100 18 9 9 0 000-18',catat:'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4',rekap:'M4 5h16v14H4zM4 10h16M10 5v14',wdash:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',whadir:'M4 6h16v14H4zM8 3v4M16 3v4M9 14l2 2 4-4',wcatat:'M5 4h14v12H9l-4 4V4zM8 9h8M8 12h5',wnilai:'M5 20V10M12 20V4M19 20v-7',menu:'M4 7h16M4 12h16M4 17h16'};
+const NAVQ={mapel:[['dash','Beranda'],['absen','Absensi'],['catat','Nilai'],['rekap','Rekap']],wali:[['wdash','Wali kelas'],['whadir','Hadir'],['wcatat','Catatan'],['wnilai','Nilai']]};
+const navIc=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${NAVI[k]}"/></svg>`;
+function navToggle(v){const b=document.body;b.classList.toggle('nav-open',typeof v==='boolean'?v:!b.classList.contains('nav-open'))}
+function btmRender(){const el=document.getElementById('btm');if(!el)return;
+ el.innerHTML=NAVQ[MODE].map(([k,l])=>`<button type="button" class="${k===page?'on':''}" onclick="go('${k}')" aria-label="${l}">${navIc(k)}<span>${l}</span></button>`).join('')+`<button type="button" onclick="navToggle()" aria-label="Menu lengkap">${navIc('menu')}<span>Menu</span></button>`}
 /* ===== mode wali kelas ===== */
 let MODE='mapel';try{MODE=localStorage.getItem('pgm_mode')==='wali'?'wali':'mapel'}catch{}
 const MW=[['wdash','Wali kelas','Ringkasan kelas yang Anda walikan pada tahun ajaran ini.'],['whadir','Ketidakhadiran','Jumlah sakit, izin, dan alpa tiap siswa pada semester yang dipilih, untuk diisi di rapor.'],['wcatat','Catatan wali kelas','Catatan untuk setiap siswa pada semester yang dipilih, untuk diisi di rapor.'],['wnilai','Nilai & peringkat kelas','Nilai mapel yang Anda ajar di kelas wali, peringkat kelas, dan ketidakhadiran.'],['wnaik','Kenaikan kelas','Naik kelas, tinggal kelas, atau lulus di akhir tahun ajaran. Nilai tahun-tahun sebelumnya tetap utuh.'],['atur','Data & pengaturan','Kelas, mapel, siswa (impor Excel), bobot, KKM, dan cadangan data.']];
@@ -406,7 +575,7 @@ const MENU=()=>MODE==='wali'?MW:M;
 async function setMode(m){if(m===MODE)return;
  if(MB.dirty){if(!await ask('Angka kehadiran manual belum disimpan dan akan dibuang. Lanjutkan?'))return;MB.dirty=false}
  try{await flushAb();await flushCP()}catch(x){return toast(x.message,5000,true)}
- MODE=m;try{localStorage.setItem('pgm_mode',m)}catch{}page=m==='wali'?'wdash':'dash';render();$('main').scrollTop=0}
+ MODE=m;try{localStorage.setItem('pgm_mode',m)}catch{}page=m==='wali'?'wdash':'dash';navToggle(false);render();$('main').scrollTop=0}
 let _rwSrc=null,_rw={};
 function kelasTh(s,y){if(_rwSrc!==S.riwayat){_rwSrc=S.riwayat;_rw={};(S.riwayat||[]).forEach(r=>(_rw[r.siswa]=_rw[r.siswa]||[]).push(r))}
  const l=_rw[s.id];if(l){let b=null;for(const r of l)if(r.ta>=y&&(!b||r.ta<b.ta))b=r;if(b)return b.kelas}return s.kelas}
@@ -498,7 +667,7 @@ absen:()=>{const a=ca();if(!a)return none;if(AB.key!==a.id+'|'+AB.tgl)loadAb();c
  const cnt=x=>{const c={H:0,S:0,I:0,A:0,B:0};Object.values(x.status).forEach(v=>c[v]!=null&&c[v]++);return c};
  return `<div class="card"><div class="row">${selA()}<label>Tanggal<input type="date" value="${AB.tgl}" onchange="chgTgl(this.value)"></label><button class="g" onclick="allH()">Semua hadir</button><button onclick="saveAbBtn()">Simpan absensi</button></div>
  <div id="abst" class="note"></div>
- ${ss.length?`<div class="sum" id="absum"></div><div class="tw"><table><tr><th>No</th><th>NISN</th><th>Nama</th><th>Kehadiran</th></tr>${ss.map((s,i)=>`<tr><td>${i+1}</td><td>${e(s.nisn)}</td><td>${e(s.nama)}</td><td style="white-space:nowrap">${Object.keys(ST).map(k=>`<label class="rb ${k}"><input type="radio" name="r_${s.id}" value="${k}" ${AB.st[s.id]===k?'checked':''} onchange="setAb('${s.id}','${k}')"><span>${ST[k]}</span></label>`).join('')}</td></tr>`).join('')}</table></div>`:'<div class="empty">Belum ada siswa di kelas ini. Impor siswa di Data &amp; pengaturan.</div>'}</div>
+ ${ss.length?`<div class="sum" id="absum"></div><div class="tw"><table class="mrow"><tr><th>No</th><th>NISN</th><th>Nama</th><th>Kehadiran</th></tr>${ss.map((s,i)=>`<tr><td>${i+1}</td><td>${e(s.nisn)}</td><td>${e(s.nama)}</td><td style="white-space:nowrap">${Object.keys(ST).map(k=>`<label class="rb ${k}"><input type="radio" name="r_${s.id}" value="${k}" ${AB.st[s.id]===k?'checked':''} onchange="setAb('${s.id}','${k}')"><span>${ST[k]}</span></label>`).join('')}</td></tr>`).join('')}</table></div>`:'<div class="empty">Belum ada siswa di kelas ini. Impor siswa di Data &amp; pengaturan.</div>'}</div>
  ${manualCard(a,ss)}
  <div class="card"><h3 style="margin-bottom:12px">Riwayat absensi</h3>${R.length?`<div class="tw"><table><tr><th>Tanggal</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>Bolos</th><th></th></tr>${R.map(x=>{const c=cnt(x);return `<tr><td>${fmtD(x.tgl)}</td><td>${c.H}</td><td>${c.S}</td><td>${c.I}</td><td>${c.A}</td><td>${c.B}</td><td style="white-space:nowrap"><button class="g d" style="box-shadow:none" onclick="openAb('${x.tgl}')">Buka</button> <button class="d" onclick="delAb('${x.id}')">Hapus</button></td></tr>`}).join('')}</table></div>`:'<div class="empty">Belum ada absensi tersimpan.</div>'}</div>`},
 catat:()=>{const a=ca();if(!a)return none;const m=mp(a),ss=sis(a.kelas),L=ent(a.id).slice().sort((x,y)=>y.tgl.localeCompare(x.tgl)||0);F.cps=F.cps.filter(i=>m.cp.some(c=>c.id===i));
@@ -547,9 +716,9 @@ atur:()=>{if(!S.kelas.find(k=>k.id===ak))ak=S.kelas[0]?.id||'';const f=(i,l,v,t=
  <div class="card"><h3 style="margin-bottom:6px">Tentang aplikasi</h3><p style="margin:0">${e(CREDIT)}</p><p class="hint" style="margin:4px 0 0">\u00a9 ${new Date().getFullYear()} Hak cipta dilindungi.</p></div>
  <div class="card"><h3 style="margin-bottom:6px">Zona hati-hati</h3><p class="hint">Menghapus semua data mengosongkan database. Salinan database dibuat otomatis lebih dulu.</p><div class="row"><button class="g" onclick="demo()">Muat data contoh (hanya jika kosong)</button><button class="d" onclick="resetD()">Hapus semua data</button></div></div>`}};
 function render(){if(!S)return;applyTema(document.documentElement.getAttribute('data-theme')||'light');if(!MENU().some(x=>x[0]===page))page=MODE==='wali'?'wdash':'dash';if(!S.ajar.find(a=>a.id===CUR))CUR=S.ajar[0]?.id||'';
- $('#nav').innerHTML=`<div class="brand"><i class="${PUB.logo?'has':''}">${PUB.logo?`<img src="${e(PUB.logo)}" alt="">`:'PS'}</i><div>Penilaian Guru<small>${e(PUB.sekolah||'Mode guru mapel')}</small></div></div>`+`<div class="msw"><button class="${MODE==='mapel'?'on':''}" onclick="setMode('mapel')">Guru mapel</button><button class="${MODE==='wali'?'on':''}" onclick="setMode('wali')">Wali kelas</button></div>`+MENU().map(([k,l])=>`<a class="${k===page?'on':''}" onclick="go('${k}')">${l.replace('&','&amp;')}</a>`).join('')+`<div class="usr">${MODE==='wali'?'Wali kelas':PUB.guru?'Guru mapel':'Masuk sebagai'}<b>${e(PUB.guru||PUB.nama||'-')}</b>${PUB.guru?`<small>Akun: ${e(PUB.nama||'-')}</small>`:''}<a onclick="keluar()">Keluar</a></div>`;
- const m=MENU().find(x=>x[0]===page);$('#ht').textContent=m[1];$('#hs').textContent=m[2];$('#hb').innerHTML=perSel();const keep=MB.dirty&&page==='absen'&&document.getElementById('mbt')?mbGet():null;$('#app').innerHTML=(PK!==prd(today()).k&&page!=='atur'?`<div class="note">Anda sedang membuka <b>${perTxt()}</b>, bukan semester yang sedang berjalan.</div>`:'')+P[page]();if(page==='whadir')wSum();if(page==='absen'){sumAb();if(keep)keep.forEach(r=>{const tr=document.querySelector(`#mbt tr[data-s="${r.siswa}"]`);if(tr)tr.querySelectorAll('.mi').forEach(i=>{i.value=r[i.dataset.k]||''})});mbIn(true)}}
-async function go(p){if(MB.dirty){if(!await ask('Angka kehadiran manual belum disimpan dan akan dibuang. Lanjutkan?'))return;MB.dirty=false}try{await flushAb();await flushCP()}catch(x){return toast(x.message,5000,true)}page=p;render();$('main').scrollTop=0}
+ $('#nav').innerHTML=`<div class="brand"><i class="${PUB.logo?'has':''}">${PUB.logo?`<img src="${e(PUB.logo)}" alt="">`:'PS'}</i><div class="bn">Penilaian Guru Mapel dan Wali Kelas<small>${e(PUB.sekolah||(MODE==='wali'?'Mode wali kelas':'Mode guru mapel'))}</small></div></div>`+`<div class="msw"><button class="${MODE==='mapel'?'on':''}" onclick="setMode('mapel')">Guru mapel</button><button class="${MODE==='wali'?'on':''}" onclick="setMode('wali')">Wali kelas</button></div>`+MENU().map(([k,l])=>`<a class="${k===page?'on':''}" onclick="go('${k}')">${l.replace('&','&amp;')}</a>`).join('')+`<div class="thm"><small>Tampilan</small><div class="pals">${palDots()}</div><button type="button" class="g" onclick="toggleTema()">Mode terang / gelap</button></div><div class="usr">${MODE==='wali'?'Wali kelas':PUB.guru?'Guru mapel':'Masuk sebagai'}<b>${e(PUB.guru||PUB.nama||'-')}</b>${PUB.guru?`<small>Akun: ${e(PUB.nama||'-')}</small>`:''}<a onclick="keluar()">Keluar</a></div>`;
+ btmRender();const m=MENU().find(x=>x[0]===page);$('#ht').textContent=m[1];$('#hs').textContent=m[2];$('#hb').innerHTML=perSel();const keep=MB.dirty&&page==='absen'&&document.getElementById('mbt')?mbGet():null;$('#app').innerHTML=(PK!==prd(today()).k&&page!=='atur'?`<div class="note">Anda sedang membuka <b>${perTxt()}</b>, bukan semester yang sedang berjalan.</div>`:'')+P[page]();if(page==='whadir')wSum();if(page==='absen'){sumAb();if(keep)keep.forEach(r=>{const tr=document.querySelector(`#mbt tr[data-s="${r.siswa}"]`);if(tr)tr.querySelectorAll('.mi').forEach(i=>{i.value=r[i.dataset.k]||''})});mbIn(true)}}
+async function go(p){if(MB.dirty){if(!await ask('Angka kehadiran manual belum disimpan dan akan dibuang. Lanjutkan?'))return;MB.dirty=false}try{await flushAb();await flushCP()}catch(x){return toast(x.message,5000,true)}page=p;navToggle(false);render();$('main').scrollTop=0}
 async function goAj(id,p){CUR=id;AB.key='';resetForm();await go(p)}
 
 /* ===== aksi ===== */
@@ -757,15 +926,15 @@ const fld=(id,label,icon,{type='text',ac='off',ph='',cls='',eye=false,extra=''}=
 const meter=()=>`<div class="meter" id="mt"><i></i><i></i><i></i><i></i></div><div class="mtx" id="mtx">Minimal 8 karakter</div>`;
 const caps='<div class="caps" hidden>Caps Lock sedang aktif</div>';
 function lgRender(){
- const m=LG.mode,tg=PUB.sekolah?`<p class="sk">${e(PUB.sekolah)}</p>`:'<p class="sk">Aplikasi untuk guru mata pelajaran</p>';
- const brand=`<section class="lg-brand"><div class="guil a">${rosette(36,430,150)}</div><div class="guil b">${rosette(30,230,80)}</div><div class="lg-in">${medal()}<h1>Penilaian Guru Mapel</h1>${tg}<p class="lg-note">Absensi, penilaian per capaian pembelajaran, dan deskripsi e-rapor dalam satu tempat. Seluruh data tersimpan di komputer ini.</p></div></section>`;
+ const m=LG.mode,tg=PUB.sekolah?`<p class="sk">${e(PUB.sekolah)}</p>`:'<p class="sk">Aplikasi untuk guru mapel dan wali kelas</p>';
+ const brand=`<section class="lg-brand"><div class="guil a">${rosette(36,430,150)}</div><div class="guil b">${rosette(30,230,80)}</div><div class="lg-in">${medal()}<h1>Penilaian Guru Mapel<br>dan Wali Kelas</h1>${tg}<p class="lg-note">Absensi, penilaian per capaian pembelajaran, dan deskripsi e-rapor dalam satu tempat. Seluruh data tersimpan di komputer ini.</p></div></section>`;
  const err=`<div class="lg-err" id="lge" role="alert" aria-live="polite">${e(LG.msg)}</div>`;
  const forms={
  masuk:`<h2>Selamat datang</h2><p class="sub">Masuk untuk membuka data penilaian Anda.</p><form id="lgf" novalidate>${fld('lgu','Nama pengguna','user',{ac:'username',ph:'Nama pengguna'})}${fld('lgp','Kata sandi','lock',{type:'password',ac:'current-password',ph:'Kata sandi',eye:true,extra:caps})}${err}<button class="gold" type="submit">Masuk</button><button type="button" class="lnk" data-go="pulih">Lupa kata sandi?</button></form>`,
  daftar:`<h2>Buat akun Anda</h2><p class="sub">Langkah awal agar data penilaian terkunci dengan kata sandi.</p><form id="lgf" novalidate>${fld('lgu','Nama pengguna','user',{ac:'username',ph:'mis. Pak Usman'})}${fld('lgp','Kata sandi','lock',{type:'password',ac:'new-password',ph:'Minimal 8 karakter',eye:true,extra:meter()+caps})}${fld('lgp2','Ulangi kata sandi','lock',{type:'password',ac:'new-password',ph:'Ketik ulang kata sandi'})}${err}<button class="gold" type="submit">Buat akun &amp; masuk</button></form>`,
  pulih:`<h2>Atur ulang kata sandi</h2><p class="sub">Masukkan kode pemulihan yang Anda simpan saat membuat akun.</p><form id="lgf" novalidate>${fld('lgk','Kode pemulihan','key',{ph:'XXXX-XXXX-XXXX-XXXX',cls:'kd',ac:'off'})}${fld('lgp','Kata sandi baru','lock',{type:'password',ac:'new-password',ph:'Minimal 8 karakter',eye:true,extra:meter()+caps})}${fld('lgp2','Ulangi kata sandi baru','lock',{type:'password',ac:'new-password',ph:'Ketik ulang kata sandi'})}${err}<button class="gold" type="submit">Simpan kata sandi baru</button><button type="button" class="lnk" data-go="masuk">Kembali ke halaman masuk</button></form>`,
  kode:`<h2>Simpan kode pemulihan</h2><p class="sub">Satu-satunya cara masuk bila Anda lupa kata sandi.</p><div class="kbox" id="kb">${e(LG.kode)}</div><div class="warn">Catat kode ini di buku atau simpan fotonya di tempat terpisah dari komputer ini. Kode hanya tampil sekali dan tidak bisa dilihat lagi.</div><button type="button" class="gh" id="kcopy" style="margin:0 0 16px">Salin kode</button><label class="cb"><input type="checkbox" id="kok"><span>Saya sudah menyimpan kode ini</span></label><button class="gold" id="klanjut" type="button" disabled>Lanjut ke aplikasi</button>`};
- $('#lg').innerHTML=brand+`<section class="lg-form"><div class="lg-card" id="lgc"><div class="lg-mini">${medal('sm')}</div>${forms[m]}</div><div class="ft">Architected &amp; Developed by Usman, S.Kom, Gr.</div></section>`;
+ $('#lg').innerHTML=brand+`<section class="lg-form"><div class="lg-card" id="lgc"><div class="lg-mini">${medal('sm')}</div>${forms[m]}</div><div class="lgpal"><span class="pals" role="group" aria-label="Pilih model tampilan">${palDots()}</span></div><div class="ft">Architected &amp; Developed by Usman, S.Kom, Gr.</div></section>`;
  const first=$('#lg input:not([type=checkbox])');if(first)setTimeout(()=>first.focus(),60);
 }
 function lgShow(mode,msg=''){LG.mode=mode;LG.msg=msg;const lg=$('#lg');lg.hidden=false;lg.classList.remove('out');document.body.classList.add('kunci');lgRender()}
