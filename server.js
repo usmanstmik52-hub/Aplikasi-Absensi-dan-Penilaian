@@ -412,7 +412,22 @@ function start(opts = {}) {
   const akun = () => ({ nama: getP('auth_user'), salt: getP('auth_salt'), hash: getP('auth_hash'), rsalt: getP('auth_rsalt'), rhash: getP('auth_rhash') });
   const simpanSandi = (sandi) => { const h = hashSandi(sandi); setP('auth_salt', h.salt); setP('auth_hash', h.hash); };
   const simpanKode = () => { const kode = buatKodePemulihan(), h = hashSandi(rapikanKode(kode)); setP('auth_rsalt', h.salt); setP('auth_rhash', h.hash); return kode; };
-  const tampilan = () => ({ logo: getP('tampil_logo'), sekolah: getP('tampil_sekolah') });
+  // Tema tampilan disimpan di database (bukan di localStorage browser), supaya tetap ada
+  // walau aplikasi ditutup lalu dibuka lagi (port server berubah tiap peluncuran).
+  const PALET = ['klasik', 'samudra', 'rimba', 'kertas', 'aurora', 'senja', 'porselen', 'sakura'];
+  const temaTersimpan = () => {
+    const t = getP('tampil_tema'), p = getP('tampil_pal');
+    return { tema: t === 'light' || t === 'dark' ? t : '', pal: PALET.includes(p) ? p : 'klasik' };
+  };
+  const WBATAS0 = { A: 3, I: 5, S: 5 };
+  const prefTersimpan = () => {
+    let wb = {};
+    try { wb = JSON.parse(getP('tampil_wbatas') || '{}'); } catch { /* rusak: pakai bawaan */ }
+    const o = { ...WBATAS0 };
+    for (const k of Object.keys(WBATAS0)) { const n = Number(wb && wb[k]); if (Number.isInteger(n) && n >= 1 && n <= 999) o[k] = n; }
+    return { mode: getP('tampil_mode') === 'wali' ? 'wali' : 'mapel', wbatas: o };
+  };
+  const tampilan = () => ({ logo: getP('tampil_logo'), sekolah: getP('tampil_sekolah'), ...temaTersimpan(), ...prefTersimpan() });
 
   R('GET', '/api/publik', ({ req }) => {
     const a = akun(), masuk = !!(a.nama && sesiDari(req));
@@ -484,6 +499,28 @@ function start(opts = {}) {
         const g = typeof b.guru === 'string' ? b.guru.replace(/\s+/g, ' ').trim() : bad('Nama guru harus berupa teks');
         if (g.length > 80) bad('Nama guru terlalu panjang (maksimal 80 karakter)');
         setP('tampil_guru', g);
+      }
+      if (b.tema !== undefined) {
+        if (b.tema !== 'light' && b.tema !== 'dark') bad('Mode tampilan harus terang atau gelap');
+        setP('tampil_tema', b.tema);
+      }
+      if (b.pal !== undefined) {
+        if (typeof b.pal !== 'string' || !PALET.includes(b.pal)) bad('Model tampilan tidak dikenal');
+        setP('tampil_pal', b.pal);
+      }
+      if (b.mode !== undefined) {
+        if (b.mode !== 'mapel' && b.mode !== 'wali') bad('Mode harus guru mapel atau wali kelas');
+        setP('tampil_mode', b.mode);
+      }
+      if (b.wbatas !== undefined) {
+        const w = b.wbatas, o = { ...prefTersimpan().wbatas };
+        if (!w || typeof w !== 'object' || Array.isArray(w)) bad('Batas ketidakhadiran tidak valid');
+        for (const k of Object.keys(w)) {
+          if (!(k in WBATAS0)) bad('Batas ketidakhadiran tidak dikenal');
+          if (!Number.isInteger(w[k]) || w[k] < 1 || w[k] > 999) bad('Batas ketidakhadiran harus 1 sampai 999');
+          o[k] = w[k];
+        }
+        setP('tampil_wbatas', JSON.stringify(o));
       }
       if (b.logo === null) s.run("DELETE FROM pengaturan WHERE k='tampil_logo'");
       else if (b.logo !== undefined) setP('tampil_logo', cleanLogo(b.logo));
@@ -898,7 +935,13 @@ function start(opts = {}) {
       const abs = path.resolve(staticDir, '.' + rel);
       if (!abs.startsWith(path.resolve(staticDir) + path.sep)) bad('Tidak ditemukan', 404);
       if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) bad('Tidak ditemukan', 404);
-      const buf = fs.readFileSync(abs);
+      let buf = fs.readFileSync(abs);
+      // Sisipkan tema tersimpan ke halaman utama sebelum dikirim, agar tampil benar sejak
+      // awal (tanpa kedip tema bawaan).
+      if (rel === '/index.html') {
+        const awal = JSON.stringify(temaTersimpan()).replace(/</g, '\\u003c');
+        buf = Buffer.from(buf.toString('utf8').replace('/*TEMA_AWAL*/null', () => awal), 'utf8');
+      }
       res.writeHead(200, { ...baseHeaders, 'Content-Type': MIME[path.extname(abs).toLowerCase()] || 'application/octet-stream', 'Content-Length': buf.length });
       res.end(req.method === 'HEAD' ? undefined : buf);
     } catch (e) {
