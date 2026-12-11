@@ -74,6 +74,7 @@ aside a{display:block;padding:9px 12px;border-radius:8px;cursor:pointer;margin-b
 .wrap{flex:1;min-width:0;display:flex;flex-direction:column}
 header{padding:14px 30px;background:rgba(10,10,12,.55);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid rgba(var(--gold-rgb),.55);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 header h1{margin:0;font-size:20px;color:var(--gold2)}header p{margin:0;color:#a8a290;font-size:13px}.hr{display:flex;gap:10px;align-items:center}.badge{background:linear-gradient(135deg,var(--gold2),var(--gold3));color:#17130a;padding:5px 12px;border-radius:20px;font-weight:600;font-size:12.5px}
+#sy{font-size:12.5px;padding:4px 12px;border-radius:20px;background:#ffffff14;color:#bdb7a5;white-space:nowrap;cursor:pointer}#sy.ok{color:#7fe0b5}#sy.sinkron{color:var(--gold2)}#sy.offline,#sy.masuk,#sy.galat,#sy.versi,#sy.penuh{color:#ffb4a8}
 #sv{font-size:12.5px;padding:4px 12px;border-radius:20px;background:#ffffff14;color:#bdb7a5;white-space:nowrap}#sv.ok{color:#7fe0b5}#sv.saving{color:var(--gold2)}#sv.err{background:var(--pri);color:#fff;font-weight:600}
 #off{display:none;background:var(--pri);color:#fff;padding:8px 30px;font-weight:600}
 main{flex:1;overflow:auto;padding:22px 30px}#app{max-width:1200px;margin:0 auto}
@@ -208,6 +209,9 @@ html[data-pal=porselen] #lg .gold{background:linear-gradient(135deg,#2a52f0,#143
 #lg .kbox{font:600 23px/1.4 Consolas,"Courier New",monospace;letter-spacing:.1em;text-align:center;padding:16px 8px;margin:0 0 14px;border-radius:12px;color:var(--lg2);background:var(--lginp);border:1px dashed rgba(var(--lg-rgb),.6);user-select:all}
 #lg .warn{padding:11px 13px;margin:0 0 14px;border-radius:10px;font-size:13px;line-height:1.55;color:var(--lgH);background:rgba(var(--lg-rgb),.1);border:1px solid rgba(var(--lg-rgb),.3)}
 #lg .cb{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;font-size:13.5px;color:var(--lgT2);cursor:pointer}#lg .cb input{width:18px;height:18px;margin-top:2px;accent-color:var(--lg1);flex-shrink:0}
+#lg .gg{display:flex;align-items:center;justify-content:center;gap:10px}#lg .gg svg{width:20px;height:20px;flex-shrink:0;background:#fff;border-radius:50%;padding:2px}
+#lg .akun{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;width:100%;height:auto;margin:0 0 10px;padding:11px 14px;text-align:left;border-radius:10px;background:var(--lginp);color:var(--lgT2);box-shadow:inset 0 0 0 1px rgba(var(--lg-rgb),.45)}#lg .akun:hover{box-shadow:inset 0 0 0 1px rgba(var(--lg-rgb),.9);transform:none}#lg .akun b{font-size:14.5px}#lg .akun small{grid-column:1;opacity:.75;font-size:12.5px}#lg .akun span{grid-row:1/3;grid-column:2;font-size:12.5px;color:var(--lg1);font-weight:600}
+#lg .spin{width:34px;height:34px;margin:18px auto;border-radius:50%;border:3px solid rgba(var(--lg-rgb),.25);border-top-color:var(--lg1);animation:gspin .9s linear infinite}@keyframes gspin{to{transform:rotate(360deg)}}
 #lg .ft{position:absolute;bottom:16px;left:0;right:0;text-align:center;font-size:12.5px;letter-spacing:.02em;color:var(--lgM)}
 @media(max-width:860px){#lg{grid-template-columns:1fr}#lg .lg-brand{display:none}#lg .lg-mini{display:block}#lg .lg-form{padding:28px 16px 48px;align-content:center}#lg .lg-card{padding:28px 22px}#lg .lg-mini .mdl{width:96px;height:96px}}
 
@@ -237,6 +241,7 @@ aside{background:var(--side-bg);border-right-color:var(--side-bd);color:var(--si
 aside a{font-size:14.5px;padding:10px 12px}aside a:not(.on):hover{background:var(--side-hover)}aside a.on{color:#fff}
 .usr{color:var(--side-mut);border-top-color:var(--side-bd)}.usr b{color:var(--usr-b)}.usr small{color:var(--side-mut)}.usr a{color:var(--usr-a);border-color:var(--usr-bd)}
 header{background:var(--head-bg);border-bottom-color:var(--head-bd)}header h1{color:var(--head-h);font-size:21px}header p{color:var(--head-p)}
+#sy{background:var(--sv-bg);color:var(--sv-ink)}#sy.ok{color:var(--sv-ok)}#sy.sinkron{color:var(--head-h)}#sy.offline,#sy.masuk,#sy.galat,#sy.versi,#sy.penuh{color:#d4442f}
 #sv{background:var(--sv-bg);color:var(--sv-ink)}#sv.ok{color:var(--sv-ok)}#sv.saving{color:var(--head-h)}#sv.err{background:var(--pri);color:#fff}
 .pl{display:inline-flex;align-items:center;gap:8px}.pl i{width:18px;height:18px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 1px rgba(128,128,128,.45)}.pl.on{box-shadow:0 0 0 2px var(--gold)}
 button.tm{width:38px;height:38px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--sv-bg);color:var(--head-h);box-shadow:inset 0 0 0 1px var(--head-bd)}button.tm:hover{box-shadow:inset 0 0 0 1px var(--gold);transform:none}button.tm svg{width:19px;height:19px}
@@ -317,7 +322,7 @@ button.g{background:var(--soft);color:var(--soft-ink)}button.d{background:var(--
 </style></head><body class="kunci">
 <div id="toast"></div><div id="lg" role="main" aria-label="Halaman masuk"></div><aside id="nav"></aside>
 <div id="scrim" onclick="navToggle(false)"></div><nav id="btm" class="btm" aria-label="Menu cepat"></nav>
-<div class="wrap"><header><button id="mnb" class="mnb" type="button" aria-label="Buka menu" onclick="navToggle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div><h1 id="ht">Penilaian Guru Mapel dan Wali Kelas</h1><p id="hs"></p></div><div class="hr"><span id="sv" class="ok">Memuat…</span><span id="hb" style="white-space:nowrap"></span></div></header><div id="off">Koneksi ke database terputus. Perubahan terbaru mungkin belum tersimpan. Tutup lalu buka lagi aplikasinya bila pesan ini tidak hilang.</div><main><div id="app"><div class="empty">Memuat data dari database…</div></div></main><footer class="cred">Architected &amp; Developed by <b>Usman, S.Kom, Gr.</b></footer></div>
+<div class="wrap"><header><button id="mnb" class="mnb" type="button" aria-label="Buka menu" onclick="navToggle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div><h1 id="ht">Penilaian Guru Mapel dan Wali Kelas</h1><p id="hs"></p></div><div class="hr"><span id="sv" class="ok">Memuat…</span><span id="sy" hidden onclick="syKlik()" title="Sinkronisasi Google Drive"></span><span id="hb" style="white-space:nowrap"></span></div></header><div id="off">Koneksi ke database terputus. Perubahan terbaru mungkin belum tersimpan. Tutup lalu buka lagi aplikasinya bila pesan ini tidak hilang.</div><main><div id="app"><div class="empty">Memuat data dari database…</div></div></main><footer class="cred">Architected &amp; Developed by <b>Usman, S.Kom, Gr.</b></footer></div>
 <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" hidden><input type="file" id="imp" accept=".xlsx,.json" hidden><input type="file" id="impS" accept=".xlsx" hidden>
 <script>
 'use strict';
@@ -326,7 +331,8 @@ const K=['fm','sm','st','sa'],KL={fm:'Formatif',sm:'Sumatif materi',st:'STS',sa:
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 let S=null,CUR='',page='dash',ak='',am='',INFO=null;
-let PUB={terdaftar:false,masuk:false,nama:'',guru:'',logo:'',sekolah:''};
+let PUB={terdaftar:false,masuk:false,jenis:'',email:'',nama:'',guru:'',logo:'',sekolah:''};
+let GG={dikonfigurasi:false,akun:[]},SY={versi:null,status:'',tunda:false},SYs=null;
 let F={uid:rid(),editId:null,jenis:'fm',cps:[],tgl:today(),nilai:{}};
 let AB={tgl:today(),key:'',st:{},dirty:false,exist:false,missing:false,timer:null};
 const M=[['dash','Dashboard','Ringkasan nilai, kehadiran, dan hal yang perlu perhatian dalam satu layar.'],['home','Kelas ajar saya','Ringkasan semua kelas dan mapel yang Anda ajar.'],['absen','Absensi siswa','Isi kehadiran saat masuk kelas. Otomatis masuk ke rekap penilaian.'],['catat','Catat penilaian','Catat nilai setiap selesai mengajar. Satu penilaian bisa mencakup beberapa CP.'],['cp','Capaian Pembelajaran','Kelola banyak CP untuk setiap mata pelajaran.'],['rekap','Rekap & deskripsi','Hasil gabungan seluruh penilaian dan kehadiran pada semester yang dipilih.'],['tren','Perkembangan siswa','Grafik peningkatan nilai siswa dari semester ke semester dan tahun ke tahun, untuk evaluasi.'],['rank','Peringkat nilai','Urutan nilai tertinggi ke terendah, beserta rincian pengurangan nilai.'],['atur','Data & pengaturan','Kelas, mapel, siswa (impor Excel), bobot, KKM, dan cadangan data.']];
@@ -707,9 +713,9 @@ atur:()=>{if(!S.kelas.find(k=>k.id===ak))ak=S.kelas[0]?.id||'';const f=(i,l,v,t=
  <div class="row" style="align-items:center"><div class="logo-prev">${PUB.logo?`<img src="${e(PUB.logo)}" alt="Logo">`:'<span>PS</span>'}</div><label style="flex:1;min-width:240px">Nama sekolah / instansi (tampil di halaman masuk)<input id="sk" maxlength="80" value="${e(PUB.sekolah)}" placeholder="mis. SMKN 5 Konawe Selatan" onkeydown="if(event.key==='Enter')simpanSekolah()"></label></div>
  <div class="row"><label style="flex:1;min-width:240px">Nama guru (tampil di menu samping)<input id="gr" maxlength="80" value="${e(PUB.guru)}" placeholder="mis. Usman, S.Kom." onkeydown="if(event.key==='Enter')simpanSekolah()"></label></div>
  <div class="row"><button onclick="$('#logoFile').click()">${PUB.logo?'Ganti logo':'Unggah logo'}</button><button class="g" onclick="simpanSekolah()">Simpan nama</button>${PUB.logo?'<button class="d" onclick="hapusLogo()">Hapus logo</button>':''}</div></div>
- <div class="card"><h3 style="margin-bottom:6px">Keamanan akun</h3><p class="hint">Masuk sebagai <b>${e(PUB.nama||'-')}</b>. Aplikasi meminta masuk setiap kali dibuka. Kata sandi disimpan terenkripsi (tidak bisa dibaca kembali).</p>
+ ${PUB.jenis==='google'?gCard():`<div class="card"><h3 style="margin-bottom:6px">Keamanan akun</h3><p class="hint">Masuk sebagai <b>${e(PUB.nama||'-')}</b>. Aplikasi meminta masuk setiap kali dibuka. Kata sandi disimpan terenkripsi (tidak bisa dibaca kembali).</p>
  <div class="row">${f('pw0','Kata sandi saat ini','','password')}${f('pw1','Kata sandi baru (min. 8 karakter)','','password')}${f('pw2','Ulangi kata sandi baru','','password')}</div>
- <div class="row"><button onclick="gantiSandi()">Ganti kata sandi</button><button class="g" onclick="kodeBaru()">Buat kode pemulihan baru</button><button class="g" onclick="keluar()">Keluar</button></div></div>
+ <div class="row"><button onclick="gantiSandi()">Ganti kata sandi</button><button class="g" onclick="kodeBaru()">Buat kode pemulihan baru</button><button class="g" onclick="keluar()">Keluar</button></div></div>`}
  <div class="card"><h3 style="margin-bottom:6px">Umum</h3><p class="hint">Tahun ajaran dan semester dipilih di kanan atas layar.</p><div class="row">${f('uk','KKM',S.kkm,'number')}${f('bf','Bobot formatif %',S.bobot.fm,'number')}${f('bs','Bobot sumatif %',S.bobot.sm,'number')}${f('bt','Bobot STS %',S.bobot.st,'number')}${f('ba','Bobot SAS %',S.bobot.sa,'number')}</div><p class="hint">Total bobot saat ini: <b class="${tot===100?'ok':'bad'}">${tot}%</b> ${tot===100?'':'(sebaiknya 100%)'}</p><button onclick="saveU()">Simpan</button></div>
  <div class="card"><h3 style="margin-bottom:6px">Pengurangan poin kehadiran</h3><p class="hint">Setiap kali siswa tidak hadir, nilai akhirnya dikurangi poin sesuai status. Contoh dengan pengaturan sekarang: 3 kali izin dan 1 kali alpa mengurangi ${3*PN().I+PN().A} poin. Isi 0 bila status itu tidak mengurangi nilai. Perubahan langsung berlaku ke nilai akhir di Rekap, Peringkat, Dashboard, dan Excel, untuk semua kelas ajar.</p><div class="row">${KS5.map(k=>`<label>${ST[k]} (poin per kejadian)<input id="p${k}" type="number" step="0.5" min="0" max="100" value="${PN()[k]}"></label>`).join('')}</div><div class="row"><button onclick="saveP()">Simpan poin</button><button class="g" onclick="resetP()">Kembalikan bawaan (0, 0, 1, 5, 5)</button></div></div>
  <div class="card"><h3 style="margin-bottom:12px">Siswa: impor dari Excel</h3><p class="hint">Siapkan file <b>.xlsx</b> dengan kolom <b>NISN, Nama, Kelas</b> (baris pertama judul kolom). Kelas yang belum ada dibuat otomatis. Siswa yang sudah ada (NISN sama, atau nama sama di kelas yang sama) dilewati, jadi aman mengimpor file yang sama dua kali. Simpan file .xls lama lewat Save As menjadi .xlsx dulu. Format kolom NISN sebagai Text di Excel agar angka nol di depan tidak hilang.</p><div class="row"><button onclick="$('#impS').click()">Impor siswa dari Excel</button><button class="g" onclick="tmplS()">Unduh contoh format</button></div></div>
@@ -916,7 +922,10 @@ const hapusLogo=once(async()=>{if(!await ask('Hapus logo? Halaman masuk akan mem
 const gantiSandi=once(async()=>{const l=val('pw0'),b=val('pw1'),c=val('pw2');if(!l)return toast('Isi kata sandi saat ini',4000,true);if(b!==c)return toast('Kata sandi baru dan pengulangannya tidak sama',4500,true);await api('PUT','/api/akun/sandi',{lama:l,baru:b});['pw0','pw1','pw2'].forEach(i=>$('#'+i).value='');toast('Kata sandi diganti. Jendela lain yang masih terbuka otomatis keluar.',5500)});
 const tampilKode=(kode,judul)=>info(judul,'Simpan kode ini di tempat aman (catat di buku atau foto dan simpan terpisah dari komputer ini). Kode hanya tampil sekali dan dipakai bila Anda lupa kata sandi.',`<div class="kodebox">${e(kode)}</div><button class="g" onclick="copyText('${kode}','Kode pemulihan tersalin')">Salin kode</button>`);
 const kodeBaru=once(async()=>{const v=await modal({title:'Buat kode pemulihan baru',msg:'Kode yang lama akan hangus. Masukkan kata sandi Anda untuk melanjutkan.',fields:[{label:'Kata sandi saat ini',type:'password'}],ok:'Buat kode',danger:false});if(!v)return;const r=await api('POST','/api/akun/kode-baru',{sandi:v[0]});await tampilKode(r.kodePemulihan,'Kode pemulihan baru')});
-const keluar=once(async()=>{try{await flushAb();await flushCP()}catch(x){return toast('Belum bisa keluar: '+x.message,5000,true)}if(!await ask('Keluar dari aplikasi? Data tetap aman di database.',{title:'Keluar',ok:'Keluar',danger:false}))return;try{await lgCall('POST','/api/logout')}catch{}kunciApp('')});
+const keluar=once(async lupa=>{try{await flushAb();await flushCP()}catch(x){return toast('Belum bisa keluar: '+x.message,5000,true)}
+ if(!await ask(lupa===true?'Keluar dan lupakan akun Google ini di komputer ini? Perubahan terakhir dikirim ke Google Drive lebih dulu. Untuk membuka lagi, Anda perlu masuk dengan Google.':'Keluar dari aplikasi? Data tetap aman di database.',{title:'Keluar',ok:'Keluar',danger:lupa===true}))return;
+ if(PUB.jenis==='google')toast('Mengirim data terakhir ke Google Drive…',9000);
+ try{await lgCall('POST','/api/logout',{lupakan:lupa===true})}catch{}kunciApp('')});
 function kecilkanLogo(f){return new Promise((res,rej)=>{if(!/^image\/(png|jpeg|webp)$/.test(f.type))return rej(new Error('Pilih gambar PNG, JPG, atau WEBP.'));if(f.size>10*1024*1024)return rej(new Error('Ukuran berkas terlalu besar (maksimal 10 MB).'));
  const u=URL.createObjectURL(f),im=new Image();im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Gambar tidak bisa dibaca.'))};
  im.onload=()=>{URL.revokeObjectURL(u);for(const m of [512,384,256]){const k=Math.min(1,m/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);const d=c.toDataURL('image/png');if(d.length<1900000)return res(d)}rej(new Error('Gambar terlalu detail. Gunakan gambar yang lebih sederhana.'))};im.src=u})}
@@ -929,7 +938,8 @@ const IC={
  key:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>',
  eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
  eyeoff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'};
-let LG={mode:'masuk',msg:'',kode:''};
+let LG={mode:'masuk',msg:'',kode:'',url:''};
+IC.google='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 const rosette=(n,rx,ry)=>`<svg viewBox="-500 -500 1000 1000" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">${Array.from({length:n},(_,i)=>`<ellipse rx="${rx}" ry="${ry}" transform="rotate(${(180/n*i).toFixed(2)})"/>`).join('')}<circle r="${rx}"/><circle r="${Math.round(rx*.62)}"/></svg>`;
 const medal=(cls='')=>`<div class="mdl ${cls}"><div class="ring"></div><div class="core">${PUB.logo?`<img src="${e(PUB.logo)}" alt="Logo ${e(PUB.sekolah||'aplikasi')}">`:'<span>PS</span>'}</div></div>`;
 const fld=(id,label,icon,{type='text',ac='off',ph='',cls='',eye=false,extra=''}={})=>`<div class="fld"><label for="${id}">${label}</label><div class="inp">${IC[icon]}<input id="${id}" type="${type}" autocomplete="${ac}" placeholder="${e(ph)}" spellcheck="false" class="${cls}">${eye?`<button type="button" class="eye" data-eye="${id}" aria-label="Tampilkan kata sandi" title="Tampilkan / sembunyikan">${IC.eye}</button>`:''}</div>${extra}</div>`;
@@ -937,11 +947,13 @@ const meter=()=>`<div class="meter" id="mt"><i></i><i></i><i></i><i></i></div><d
 const caps='<div class="caps" hidden>Caps Lock sedang aktif</div>';
 function lgRender(){
  const m=LG.mode,tg=PUB.sekolah?`<p class="sk">${e(PUB.sekolah)}</p>`:'<p class="sk">Aplikasi untuk guru mapel dan wali kelas</p>';
- const brand=`<section class="lg-brand"><div class="guil a">${rosette(36,430,150)}</div><div class="guil b">${rosette(30,230,80)}</div><div class="lg-in">${medal()}<h1>Penilaian Guru Mapel<br>dan Wali Kelas</h1>${tg}<p class="lg-note">Absensi, penilaian per capaian pembelajaran, dan deskripsi e-rapor dalam satu tempat. Seluruh data tersimpan di komputer ini.</p></div></section>`;
+ const brand=`<section class="lg-brand"><div class="guil a">${rosette(36,430,150)}</div><div class="guil b">${rosette(30,230,80)}</div><div class="lg-in">${medal()}<h1>Penilaian Guru Mapel<br>dan Wali Kelas</h1>${tg}<p class="lg-note">Absensi, penilaian per capaian pembelajaran, dan deskripsi e-rapor dalam satu tempat. Seluruh data tersimpan di komputer ini.${GG.dikonfigurasi?' Dengan akun Google, data juga tersalin otomatis ke Google Drive Anda sendiri.':''}</p></div></section>`;
  const err=`<div class="lg-err" id="lge" role="alert" aria-live="polite">${e(LG.msg)}</div>`;
  const forms={
- masuk:`<h2>Selamat datang</h2><p class="sub">Masuk untuk membuka data penilaian Anda.</p><form id="lgf" novalidate>${fld('lgu','Nama pengguna','user',{ac:'username',ph:'Nama pengguna'})}${fld('lgp','Kata sandi','lock',{type:'password',ac:'current-password',ph:'Kata sandi',eye:true,extra:caps})}${err}<button class="gold" type="submit">Masuk</button><button type="button" class="lnk" data-go="pulih">Lupa kata sandi?</button></form>`,
- daftar:`<h2>Buat akun Anda</h2><p class="sub">Langkah awal agar data penilaian terkunci dengan kata sandi.</p><form id="lgf" novalidate>${fld('lgu','Nama pengguna','user',{ac:'username',ph:'mis. Pak Usman'})}${fld('lgp','Kata sandi','lock',{type:'password',ac:'new-password',ph:'Minimal 8 karakter',eye:true,extra:meter()+caps})}${fld('lgp2','Ulangi kata sandi','lock',{type:'password',ac:'new-password',ph:'Ketik ulang kata sandi'})}${err}<button class="gold" type="submit">Buat akun &amp; masuk</button></form>`,
+ pilih:`<h2>Selamat datang</h2><p class="sub">Masuk dengan akun Google agar data Anda tersimpan di Google Drive milik Anda sendiri dan bisa dibuka di perangkat lain.</p>${(GG.akun||[]).map(a=>`<button type="button" class="akun" data-lanjut="${e(a.id)}"><b>${e(a.nama||a.email)}</b><small>${e(a.email)}</small><span>Lanjutkan</span></button>`).join('')}${err}<button class="gold gg" type="button" data-g="mulai">${IC.google}<span>Masuk dengan Google</span></button><label class="cb" style="margin-top:14px"><input type="checkbox" id="ingat" checked><span>Ingat akun ini di komputer ini, supaya tidak perlu masuk ulang setiap membuka aplikasi</span></label><button type="button" class="lnk" data-go="${PUB.terdaftar?'masuk':'daftar'}">Gunakan akun lokal tanpa Google</button>`,
+ tunggu:`<h2>Selesaikan di browser</h2><p class="sub">Halaman Google dibuka di browser Anda. Pilih akun, izinkan akses, lalu kembali ke sini. Halaman ini lanjut otomatis.</p><div class="spin"></div>${err}<a class="lnk" href="${e(LG.url)}" target="_blank" rel="noopener">Browser tidak terbuka? Klik di sini</a><button type="button" class="lnk" data-g="batal">Batal</button>`,
+ masuk:`<h2>Selamat datang</h2><p class="sub">Masuk untuk membuka data penilaian Anda.</p><form id="lgf" novalidate>${fld('lgu','Nama pengguna','user',{ac:'username',ph:'Nama pengguna'})}${fld('lgp','Kata sandi','lock',{type:'password',ac:'current-password',ph:'Kata sandi',eye:true,extra:caps})}${err}<button class="gold" type="submit">Masuk</button><button type="button" class="lnk" data-go="pulih">Lupa kata sandi?</button>${GG.dikonfigurasi?'<button type="button" class="lnk" data-go="pilih">Masuk dengan Google</button>':''}</form>`,
+ daftar:`<h2>Buat akun Anda</h2><p class="sub">Langkah awal agar data penilaian terkunci dengan kata sandi.</p><form id="lgf" novalidate>${fld('lgu','Nama pengguna','user',{ac:'username',ph:'mis. Pak Usman'})}${fld('lgp','Kata sandi','lock',{type:'password',ac:'new-password',ph:'Minimal 8 karakter',eye:true,extra:meter()+caps})}${fld('lgp2','Ulangi kata sandi','lock',{type:'password',ac:'new-password',ph:'Ketik ulang kata sandi'})}${err}<button class="gold" type="submit">Buat akun &amp; masuk</button>${GG.dikonfigurasi?'<button type="button" class="lnk" data-go="pilih">Masuk dengan Google</button>':''}</form>`,
  pulih:`<h2>Atur ulang kata sandi</h2><p class="sub">Masukkan kode pemulihan yang Anda simpan saat membuat akun.</p><form id="lgf" novalidate>${fld('lgk','Kode pemulihan','key',{ph:'XXXX-XXXX-XXXX-XXXX',cls:'kd',ac:'off'})}${fld('lgp','Kata sandi baru','lock',{type:'password',ac:'new-password',ph:'Minimal 8 karakter',eye:true,extra:meter()+caps})}${fld('lgp2','Ulangi kata sandi baru','lock',{type:'password',ac:'new-password',ph:'Ketik ulang kata sandi'})}${err}<button class="gold" type="submit">Simpan kata sandi baru</button><button type="button" class="lnk" data-go="masuk">Kembali ke halaman masuk</button></form>`,
  kode:`<h2>Simpan kode pemulihan</h2><p class="sub">Satu-satunya cara masuk bila Anda lupa kata sandi.</p><div class="kbox" id="kb">${e(LG.kode)}</div><div class="warn">Catat kode ini di buku atau simpan fotonya di tempat terpisah dari komputer ini. Kode hanya tampil sekali dan tidak bisa dilihat lagi.</div><button type="button" class="gh" id="kcopy" style="margin:0 0 16px">Salin kode</button><label class="cb"><input type="checkbox" id="kok"><span>Saya sudah menyimpan kode ini</span></label><button class="gold" id="klanjut" type="button" disabled>Lanjut ke aplikasi</button>`};
  $('#lg').innerHTML=brand+`<section class="lg-form"><div class="lg-card" id="lgc"><div class="lg-mini">${medal('sm')}</div>${forms[m]}</div><div class="ft">Architected &amp; Developed by Usman, S.Kom, Gr.</div></section>`;
@@ -952,11 +964,11 @@ function lgErr(msg,ok=false){const x=$('#lge');if(x){x.textContent=msg;x.classNa
 async function lgCall(m,p,b){let r;try{r=await fetch(p,{method:m,headers:{'X-PGM':'1','Content-Type':'application/json'},body:JSON.stringify(b||{})})}catch{throw new Error('Tidak bisa terhubung ke aplikasi. Tutup lalu buka lagi.')}let j;try{j=await r.json()}catch{throw new Error('Respons server tidak valid.')}if(!r.ok||!j.ok)throw new Error(j.error||'Gagal');return j}
 function kuat(p){let n=0;if(p.length>=8)n++;if(p.length>=12)n++;if(/[a-z]/.test(p)&&/[A-Z]/.test(p)&&/\d/.test(p))n++;if(/[^A-Za-z0-9]/.test(p)&&p.length>=10)n++;return n}
 const KT=['Minimal 8 karakter','Lemah','Cukup','Kuat','Sangat kuat'];
-function kunciApp(msg){MB.dirty=false;S=null;CUR='';INFO=null;page='dash';AB={tgl:today(),key:'',st:{},dirty:false,exist:false,missing:false,timer:null};cpPend={};resetForm();PUB.masuk=false;PUB.nama='';$('#app').innerHTML='';lgShow('masuk',msg||'')}
+function kunciApp(msg){MB.dirty=false;S=null;CUR='';INFO=null;page='dash';AB={tgl:today(),key:'',st:{},dirty:false,exist:false,missing:false,timer:null};cpPend={};resetForm();PUB.masuk=false;PUB.nama='';PUB.jenis='';SY={versi:null,status:'',tunda:false};SYs=null;setSy(null);$('#app').innerHTML='';muatPublik().catch(()=>{}).finally(()=>lgShow(modeAwal(),msg||''))}
 async function bukaApp(){
- try{const r=await fetch('/api/state',{cache:'no-store'}),j=await r.json();if(r.status===401){lgShow('masuk','Sesi berakhir. Silakan masuk kembali.');return}if(!j.ok)throw new Error(j.error);S=j.state;await loadInfo();setSv('ok');document.body.classList.remove('kunci');render();
+ try{const r=await fetch('/api/state',{cache:'no-store'}),j=await r.json();if(r.status===401){lgShow(modeAwal(),'Sesi berakhir. Silakan masuk kembali.');return}if(!j.ok)throw new Error(j.error);S=j.state;await loadInfo();setSv('ok');document.body.classList.remove('kunci');render();
   const lg=$('#lg');lg.classList.add('out');setTimeout(()=>{if(PUB.masuk){lg.hidden=true;lg.classList.remove('out');lg.innerHTML=''}},560);
-  if(INFO&&INFO.peringatan)info('Pemulihan data otomatis',INFO.peringatan)}
+  if(INFO&&INFO.peringatan)info('Pemulihan data otomatis',INFO.peringatan);SY={versi:null,status:'',tunda:false};syPoll()}
  catch(x){document.body.classList.remove('kunci');$('#lg').hidden=true;setSv('err');$('#app').innerHTML=`<div class="card"><h3>Tidak bisa memuat database</h3><p class="hint">${e(x.message||'Server tidak merespons')}. Tutup lalu buka lagi aplikasinya.</p><button onclick="location.reload()">Coba lagi</button></div>`}}
 async function lgSubmit(ev){
  ev.preventDefault();const f=ev.target,btn=f.querySelector('.gold'),lbl=btn.innerHTML,m=LG.mode,v=i=>($('#'+i)||{}).value||'';
@@ -969,7 +981,10 @@ async function lgSubmit(ev){
 }
 $('#lg').addEventListener('submit',lgSubmit);
 $('#lg').addEventListener('click',async ev=>{const t=ev.target.closest('button,[data-go]');if(!t)return;
- if(t.dataset.go){LG.msg='';LG.mode=t.dataset.go;lgRender()}
+ if(t.dataset.lanjut){await gLanjut(t.dataset.lanjut)}
+ else if(t.dataset.g==='mulai'){await gMulai()}
+ else if(t.dataset.g==='batal'){await gBatal()}
+ else if(t.dataset.go){LG.msg='';LG.mode=t.dataset.go;lgRender()}
  else if(t.dataset.eye){const i=$('#'+t.dataset.eye),show=i.type==='password';i.type=show?'text':'password';t.innerHTML=show?IC.eyeoff:IC.eye;t.setAttribute('aria-label',show?'Sembunyikan kata sandi':'Tampilkan kata sandi');i.focus()}
  else if(t.id==='kcopy')copyText(LG.kode,'Kode pemulihan tersalin')
  else if(t.id==='klanjut'&&!t.disabled){t.disabled=true;LG.kode='';await bukaApp()}});
@@ -979,9 +994,66 @@ $('#lg').addEventListener('input',ev=>{const i=ev.target;if(i.id==='kok'){$('#kl
 const capsCek=ev=>{const i=ev.target;if(!i.matches||!i.matches('#lg input[type=password],#lg input[data-pw]'))return;const c=$('#lg .caps');if(c&&ev.getModifierState)c.hidden=!ev.getModifierState('CapsLock')};
 document.addEventListener('keydown',capsCek);document.addEventListener('keyup',capsCek);
 
+/* ===== Google: masuk dan sinkronisasi ===== */
+async function muatPublik(){
+ const r=await fetch('/api/publik',{cache:'no-store'}),j=await r.json();if(!j.ok)throw new Error(j.error);
+ PUB={terdaftar:j.terdaftar,masuk:j.masuk,jenis:j.jenis||'',email:j.email||'',nama:j.nama||'',guru:j.guru||'',logo:j.logo||'',sekolah:j.sekolah||''};
+ GG=j.google||{dikonfigurasi:false,akun:[]};
+ if(j.mode==='wali'||j.mode==='mapel')MODE=j.mode;if(j.wbatas)_wb={..._wb,...j.wbatas};if(PALS[j.pal])palSet(j.pal);if(j.tema==='dark'||j.tema==='light')document.documentElement.setAttribute('data-theme',j.tema);palApply();return j}
+const modeAwal=()=>GG.dikonfigurasi?'pilih':(PUB.terdaftar?'masuk':'daftar');
+let GP=null;
+async function gMulai(){
+ const ingat=!$('#ingat')||$('#ingat').checked;
+ try{const j=await lgCall('POST','/api/google/mulai',{ingat});LG.url=j.url;LG.mode='tunggu';LG.msg='';lgRender();window.open(j.url,'_blank');const id=GP={poll:j.poll};gTunggu(id)}
+ catch(x){lgErr(x.message||'Gagal memulai masuk dengan Google')}}
+async function gTunggu(id){
+ while(GP===id){
+  await new Promise(r=>setTimeout(r,1500));if(GP!==id)return;
+  try{const r=await fetch('/api/google/tunggu?poll='+encodeURIComponent(id.poll),{cache:'no-store'}),j=await r.json();
+   if(!r.ok||!j.ok)throw new Error(j.error||'Gagal masuk');
+   if(j.status==='menunggu')continue;
+   GP=null;
+   if(j.status==='gagal'){LG.mode='pilih';LG.msg=j.error||'Gagal masuk';lgRender();return}
+   await sesudahMasuk();return}
+  catch(x){GP=null;LG.mode='pilih';LG.msg=x.message||'Gagal masuk';lgRender();return}}}
+async function gBatal(){const id=GP;GP=null;if(id)lgCall('POST','/api/google/batal',{poll:id.poll}).catch(()=>{});LG.mode='pilih';LG.msg='';lgRender()}
+async function gLanjut(id){try{await lgCall('POST','/api/google/lanjut',{id});await sesudahMasuk()}catch(x){lgErr(x.message||'Gagal membuka akun')}}
+async function sesudahMasuk(){await muatPublik();await bukaApp()}
+
+const SYT={ok:'Tersinkron',sinkron:'Menyinkronkan…',offline:'Offline',masuk:'Perlu masuk ulang',galat:'Gagal sinkron',versi:'Perbarui aplikasi',penuh:'Drive penuh',diam:'Menyiapkan…'};
+const syKey=j=>j.berjalan?'sinkron':(j.status||'diam');
+function setSy(j){const x=$('#sy');if(!x)return;if(!j||!j.aktif){x.hidden=true;return}
+ const k=syKey(j);x.hidden=false;x.className=k;x.textContent='Drive: '+(k==='ok'&&j.menunggu?'menunggu kirim…':SYT[k]||k);
+ x.title=(j.email||'')+(j.terakhir?'\nTerakhir tersinkron: '+new Date(j.terakhir).toLocaleString('id-ID'):'')+(j.pesan?'\n'+j.pesan:'')+'\nKlik untuk sinkronkan sekarang'}
+let syBusy=false;
+async function syPoll(paksa){
+ if(!PUB.masuk||PUB.jenis!=='google'||syBusy)return;syBusy=true;
+ try{const r=await fetch(paksa?'/api/sync/sekarang':'/api/sync/status',{method:paksa?'POST':'GET',headers:{'X-PGM':'1'},cache:'no-store'});
+  if(r.status===401)return;
+  const j=await r.json();if(!j.ok)return;
+  SYs=j;setSy(j);
+  if(SY.versi===null)SY.versi=j.versi;else if(j.versi!==SY.versi)SY.tunda=true;
+  if(SY.tunda)await syMuatUlang(j.versi);
+  if(page==='atur'&&!locked&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)))render()}
+ catch{}finally{syBusy=false}}
+// Data dari perangkat lain sudah digabung ke database lokal: muat ulang tampilan, tapi tidak saat Anda sedang mengetik atau ada yang belum tersimpan.
+async function syMuatUlang(v){
+ const ae=document.activeElement;
+ if(AB.dirty||MB.dirty||pend||locked||cpDirty()||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))return;
+ const r=await fetch('/api/state',{cache:'no-store'}),j=await r.json();
+ if(r.ok&&j.ok){S=j.state;SY.tunda=false;SY.versi=v;AB.key='';if(!S.ajar.find(a=>a.id===CUR))CUR=S.ajar[0]?.id||'';render();toast('Data diperbarui dari perangkat lain')}}
+setInterval(()=>syPoll(),15000);
+let syFokus=0;window.addEventListener('focus',()=>{if(Date.now()-syFokus>30000){syFokus=Date.now();syPoll(true)}});
+const syKlik=once(async()=>{if(PUB.jenis!=='google')return;toast('Menyinkronkan…',1500);await syPoll(true);const k=SYs?syKey(SYs):'';toast(k==='ok'?'Sudah tersinkron dengan Google Drive':(SYs&&SYs.pesan)||'Belum tersinkron',4000,k!=='ok')});
+const salinLokal=once(async()=>{const v=await modal({title:'Salin data dari akun lokal',msg:'Seluruh data akun lokal lama akan disalin ke akun Google ini, lalu dikirim ke Google Drive. Masukkan kata sandi akun lokal.',fields:[{label:'Kata sandi akun lokal',type:'password'}],ok:'Salin',danger:false});if(!v)return;await api('POST','/api/sync/salin-lokal',{sandi:v[0]});CUR=S.ajar[0]?.id||'';AB.key='';render();toast('Data lokal disalin. Sedang dikirim ke Google Drive.',5000)});
+function gCard(){const s=SYs||{},k=SYs?syKey(s):'diam',kosong=S&&!S.kelas.length&&!S.mapel.length&&!S.siswa.length;
+ return `<div class="card"><h3 style="margin-bottom:6px">Akun Google &amp; sinkronisasi</h3><p class="hint">Masuk sebagai <b>${e(PUB.nama)}</b> (${e(PUB.email)}). Data disimpan di komputer ini lalu otomatis disalin ke folder tersembunyi aplikasi di Google Drive Anda sendiri, yang tidak bisa dilihat aplikasi lain. Masuk dengan akun Google yang sama di perangkat lain untuk membuka data yang sama.</p>
+ <p class="hint">Status: <b class="${k==='ok'?'ok':k==='sinkron'?'':'bad'}">${e(SYT[k]||k)}</b>${s.terakhir?' · terakhir tersinkron '+e(new Date(s.terakhir).toLocaleString('id-ID')):''}${s.pesan?`<br><span class="bad">${e(s.pesan)}</span>${k==='masuk'?' Pilih Keluar, lalu masuk dengan Google lagi.':''}`:''}${s.konflik?`<br>Penggabungan terakhir menemukan ${s.konflik} data yang diubah di dua perangkat sekaligus; data dari perangkat yang menggabungkan dipakai.`:''}</p>
+ <div class="row"><button onclick="syKlik()">Sinkronkan sekarang</button>${PUB.terdaftar&&kosong?'<button class="g" onclick="salinLokal()">Salin data dari akun lokal lama</button>':''}<button class="g" onclick="keluar()">Keluar</button><button class="d" onclick="keluar(true)">Keluar &amp; lupakan akun ini</button></div></div>`}
+
 /* ===== mulai ===== */
 (async function init(){
- try{const r=await fetch('/api/publik',{cache:'no-store'}),j=await r.json();if(!j.ok)throw new Error(j.error);PUB={terdaftar:j.terdaftar,masuk:j.masuk,nama:j.nama||'',guru:j.guru||'',logo:j.logo||'',sekolah:j.sekolah||''};if(j.mode==='wali'||j.mode==='mapel')MODE=j.mode;if(j.wbatas)_wb={..._wb,...j.wbatas};if(PALS[j.pal])palSet(j.pal);if(j.tema==='dark'||j.tema==='light')document.documentElement.setAttribute('data-theme',j.tema);palApply()}
+ try{await muatPublik()}
  catch(x){document.body.classList.remove('kunci');setSv('err');$('#app').innerHTML=`<div class="card"><h3>Tidak bisa memuat aplikasi</h3><p class="hint">${e(x.message||'Server tidak merespons')}. Tutup lalu buka lagi aplikasinya.</p><button onclick="location.reload()">Coba lagi</button></div>`;return}
- if(PUB.masuk)await bukaApp();else lgShow(PUB.terdaftar?'masuk':'daftar')})();
+ if(PUB.masuk)await bukaApp();else lgShow(modeAwal())})();
 </script></body></html>
