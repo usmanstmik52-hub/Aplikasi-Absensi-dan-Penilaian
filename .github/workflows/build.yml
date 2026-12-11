@@ -33,7 +33,9 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
-          printf '{"client_id":"%s","client_secret":"%s"}' "$GOOGLE_CLIENT_ID" "$GOOGLE_CLIENT_SECRET" > google-config.json
+          ID=$(printf '%s' "$GOOGLE_CLIENT_ID" | tr -cd 'A-Za-z0-9._-')
+          SECRET=$(printf '%s' "$GOOGLE_CLIENT_SECRET" | tr -cd 'A-Za-z0-9._-')
+          printf '{"client_id":"%s","client_secret":"%s"}' "$ID" "$SECRET" > google-config.json
       - run: npm run dist:win
       - uses: actions/upload-artifact@v4
         with:
