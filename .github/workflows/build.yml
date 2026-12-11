@@ -32,8 +32,8 @@ jobs:
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-                run: |
-          node -e "require('fs').writeFileSync('google-config.json', JSON.stringify({client_id: process.env.GOOGLE_CLIENT_ID, client_secret: process.env.GOOGLE_CLIENT_SECRET}))"
+        run: |
+          printf '{"client_id":"%s","client_secret":"%s"}' "$GOOGLE_CLIENT_ID" "$GOOGLE_CLIENT_SECRET" > google-config.json
       - run: npm run dist:win
       - uses: actions/upload-artifact@v4
         with:
