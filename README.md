@@ -2,7 +2,7 @@
 
 Aplikasi desktop (Windows, bisa juga macOS/Linux) untuk guru mata pelajaran: absensi harian, penilaian per Capaian Pembelajaran (banyak CP per mapel), rekap nilai, deskripsi e-rapor otomatis, impor siswa dari Excel, dan cadangan ke Excel.
 
-Data disimpan di database SQLite lokal. Tidak ada server luar dan tidak perlu internet.
+Data disimpan di database SQLite lokal, dan bisa dipakai tanpa internet. Secara opsional, guru dapat **masuk dengan akun Google** agar datanya otomatis tersinkron ke Google Drive miliknya sendiri dan bisa dibuka di perangkat lain (lihat bagian *Masuk dengan Google dan sinkronisasi*).
 
 ## Isi proyek
 
@@ -11,6 +11,9 @@ Data disimpan di database SQLite lokal. Tidak ada server luar dan tidak perlu in
 | `main.js` | Proses utama Electron: menjalankan server lokal lalu membuka jendela aplikasi |
 | `server.js` | Server Node.js (HTTP, hanya `127.0.0.1`): API, validasi, transaksi |
 | `db.js` | Skema SQLite, aturan anti-data-ganda, cadangan otomatis, pemulihan database rusak |
+| `google.js` | Masuk dengan Google (OAuth, PKCE) dan klien Google Drive, tanpa pustaka tambahan |
+| `sync.js` | Siklus sinkronisasi database lokal dengan Google Drive |
+| `merge.js` | Penggabungan data dari dua perangkat (per baris, 3 arah) |
 | `public/index.html` | Tampilan aplikasi |
 | `selftest.js` | Uji mandiri di dalam Electron (`npm run selftest`) |
 | `test/` | Uji otomatis (`npm test`, `node test/e2e.js`) |
@@ -58,9 +61,37 @@ git push origin v1.0.0
 
 Installer otomatis dilampirkan ke halaman Releases.
 
+## Masuk dengan Google dan sinkronisasi
+
+Setiap guru masuk dengan email Google masing-masing dan mendapat database sendiri. Data disimpan di komputer, lalu otomatis disalin ke **folder tersembunyi aplikasi di Google Drive guru itu sendiri** (scope `drive.appdata`: aplikasi tidak bisa melihat file Drive lain, dan guru lain tidak bisa melihat data ini). Masuk dengan akun yang sama di komputer lain, dan data yang sama muncul sendiri. Akun lokal lama (nama pengguna + kata sandi) tetap bisa dipakai tanpa Google.
+
+### Langkah satu kali untuk pembuat aplikasi (gratis)
+
+1. Buka <https://console.cloud.google.com>, buat **project** baru.
+2. **APIs & Services > Library**: aktifkan **Google Drive API**.
+3. **OAuth consent screen** (Google Auth Platform): pilih **External**, isi nama aplikasi dan email dukungan. Di **Scopes** tambahkan `.../auth/drive.appdata` (bersama `openid`, `email`, `profile`).
+4. Selama status **Testing**, hanya email yang didaftarkan di **Test users** yang bisa masuk, dan Google membatalkan izin tiap 7 hari (guru harus masuk ulang seminggu sekali). Agar tidak begitu, ubah **Publishing status** menjadi **In production**. Scope yang dipakai tidak tergolong sensitif, jadi umumnya tidak perlu verifikasi keamanan penuh.
+5. **Credentials > Create credentials > OAuth client ID**, jenis **Desktop app**. Unduh JSON-nya.
+6. Ganti nama berkas itu menjadi `google-config.json` dan letakkan di folder proyek (sejajar `package.json`). Contoh isinya ada di `google-config.example.json`. Berkas ini ikut masuk ke installer. Untuk aplikasi desktop, Google menganggap *client secret* bukan rahasia sungguhan, tetapi sebaiknya repositori GitHub-nya dibuat private.
+
+Tanpa berkas ini, aplikasi tetap jalan seperti biasa dan tombol Google tidak muncul. Untuk uji coba, bisa juga memakai variabel lingkungan `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET`.
+
+### Cara kerja
+
+- **Masuk**: tombol *Masuk dengan Google* membuka browser, pilih akun, izinkan, lalu aplikasi lanjut sendiri. Bila *Ingat akun ini* dicentang, lain kali cukup klik *Lanjutkan sebagai ...* (tanpa internet). Token disimpan terenkripsi memakai penyimpanan aman sistem (Windows DPAPI).
+- **Komputer bersama**: pakai *Keluar & lupakan akun ini* di Data & pengaturan. Izin dicabut dan akun tidak lagi tampil di layar masuk.
+- **Sinkron otomatis**: beberapa detik setelah ada perubahan, tiap 3 menit, saat jendela aplikasi aktif kembali, dan saat aplikasi ditutup. Indikator **Drive:** di kanan atas menunjukkan statusnya. Klik indikator itu untuk sinkron sekarang.
+- **Offline**: aplikasi tetap bisa dipakai penuh. Perubahan terkirim sendiri begitu internet kembali.
+- **Dua perangkat mengubah data berbeda**: digabung, tidak ada yang hilang (mis. absensi di satu perangkat dan nilai di perangkat lain). Penghapusan ikut terbawa. Bila baris yang sama diubah di dua perangkat sekaligus, data dari perangkat yang sedang menggabungkan dipakai, dan jumlah kejadian ini tampil di Data & pengaturan. Kelas atau mapel bernama sama yang dibuat terpisah di dua perangkat digabung menjadi satu.
+- **Pindah dari akun lokal**: setelah masuk dengan Google pertama kali, buka Data & pengaturan > *Salin data dari akun lokal lama* (butuh kata sandi akun lokal, hanya bila akun Google itu masih kosong).
+- **Data lokal per akun**: `akun/<id>/penilaian.db` di folder data, lengkap dengan cadangan otomatis. Kata sandi akun lokal tidak pernah ikut dikirim ke Drive.
+- Aplikasi versi lama menolak membuka data yang dibuat versi lebih baru dan menampilkan pesan *Perbarui aplikasi*.
+
+Batas yang perlu diketahui: Google Drive tidak punya penguncian tulis, jadi bila dua perangkat mengunggah pada detik yang sama persis, salah satu bisa tertimpa pada putaran itu. Karena unggahan menunggu beberapa detik setelah perubahan dan dicek dulu sebelum menimpa, kejadian ini sangat jarang. Cadangan Excel dan salinan database otomatis tetap tersedia sebagai pengaman.
+
 ## Login dan keamanan akun
 
-- Saat aplikasi pertama kali dibuka, Anda diminta **membuat akun** (nama pengguna + kata sandi, minimal 8 karakter). Setelah itu, setiap kali aplikasi dibuka wajib **masuk** dulu. Tombol **Keluar** ada di menu samping.
+- (Akun lokal) Saat aplikasi pertama kali dibuka, Anda diminta **membuat akun** (nama pengguna + kata sandi, minimal 8 karakter). Setelah itu, setiap kali aplikasi dibuka wajib **masuk** dulu. Tombol **Keluar** ada di menu samping.
 - Saat membuat akun, aplikasi memberi **kode pemulihan** (format `XXXX-XXXX-XXXX-XXXX`) yang hanya tampil sekali. Catat di tempat aman: kode ini satu-satunya cara masuk bila kata sandi lupa (**Lupa kata sandi?** di halaman masuk). Kode baru bisa dibuat di **Data & pengaturan > Keamanan akun**.
 - Kata sandi dan kode pemulihan disimpan sebagai hash scrypt berpegaram, bukan teks asli.
 - Semua rute data di server (`/api/*`) menolak permintaan tanpa sesi (HTTP 401). Hanya `ping`, `publik`, `login`, `daftar`, `logout`, dan `pulihkan` yang terbuka. Sesi memakai cookie `HttpOnly` + `SameSite=Strict`, berlaku 12 jam sejak aktivitas terakhir, dan hilang saat aplikasi ditutup.

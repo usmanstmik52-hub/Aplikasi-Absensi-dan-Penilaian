@@ -1,6 +1,6 @@
 'use strict';
 /* Proses utama Electron: menjalankan server lokal (SQLite) lalu membuka jendela aplikasi. */
-const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, shell, safeStorage } = require('electron');
 const path = require('node:path');
 const { start } = require('./server');
 
@@ -18,7 +18,12 @@ if (!SELFTEST && !app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     try {
       const dataDir = SELFTEST ? require('node:fs').mkdtempSync(path.join(require('node:os').tmpdir(), 'pgm-selftest-')) : path.join(app.getPath('userData'), 'data');
-      srv = await start({ dataDir, port: 0 });
+      // Token Google disimpan terenkripsi memakai penyimpanan aman sistem (Windows DPAPI, macOS Keychain, Linux libsecret).
+      const enkripsi = !SELFTEST && safeStorage.isEncryptionAvailable() ? {
+        enc: (x) => 'e:' + safeStorage.encryptString(x).toString('base64'),
+        dec: (x) => (String(x).startsWith('e:') ? safeStorage.decryptString(Buffer.from(String(x).slice(2), 'base64')) : Buffer.from(String(x).slice(2), 'base64').toString()),
+      } : undefined;
+      srv = await start({ dataDir, port: 0, enkripsi, ...(SELFTEST ? { google: null } : {}) });
       if (SELFTEST) return require('./selftest').run(srv, app);
       if (srv.warning) dialog.showMessageBoxSync({ type: 'warning', title: 'Pemulihan data', message: 'Data dipulihkan otomatis', detail: srv.warning });
       createWindow();

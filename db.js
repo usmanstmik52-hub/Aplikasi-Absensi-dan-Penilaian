@@ -321,4 +321,4 @@ function openStore(dataDir) {
   return { store, file, backupDir, warning };
 }
 
-module.exports = { isiTahunCp, openStore, backupNow, listBackups, pruneBackups, stamp, defaultTahun };
+module.exports = { Store, isiTahunCp, openStore, backupNow, listBackups, pruneBackups, stamp, defaultTahun };

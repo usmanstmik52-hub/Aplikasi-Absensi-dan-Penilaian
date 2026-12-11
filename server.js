@@ -9,6 +9,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { defaultTahun, isiTahunCp, openStore, backupNow, listBackups } = require('./db');
+const { GoogleError, muatKonfig, TokenStore, Oauth, Drive, buatPkce } = require('./google');
+const { SyncAkun } = require('./sync');
 
 const VERSI = require('./package.json').version;
 const JENIS = ['fm', 'sm', 'st', 'sa'];
@@ -359,18 +361,30 @@ function demoState() {
 function start(opts = {}) {
   const dataDir = opts.dataDir || process.env.PGM_DATA_DIR || path.join(__dirname, 'data');
   const staticDir = opts.staticDir || path.join(__dirname, 'public');
-  const { store: s, file: dbFile, backupDir, warning } = openStore(dataDir);
+  const lokal = openStore(dataDir);
+  const { file: dbFile, backupDir, warning } = lokal;
+  // "Ruang kerja" = satu database beserta berkas pendukungnya. Akun lokal (tanpa Google) memakai database lama;
+  // setiap akun Google punya database sendiri di folder akun/<id>.
+  const legacy = { jenis: 'lokal', store: lokal.store, dir: dataDir, file: dbFile, backupDir, warning };
+  const ruang = new Map(); // id akun Google -> ruang kerja yang sedang terbuka
+  let s = legacy.store; // database yang dipakai permintaan yang sedang diproses (diatur ulang di setiap permintaan)
   const logFile = path.join(dataDir, 'error.log');
   const logErr = (e) => { try { fs.appendFileSync(logFile, `[${new Date().toISOString()}] ${e && e.stack || e}\n`); } catch { /* abaikan */ } };
-  const info = { warning };
   let port = 0;
   let closed = false;
 
+  const konfig = opts.google !== undefined ? opts.google : muatKonfig([path.join(dataDir, 'google-config.json'), path.join(__dirname, 'google-config.json')]);
+  const oauth = konfig ? new Oauth(konfig) : null;
+  const drive = konfig ? (opts.drive || new Drive(konfig)) : null;
+  const tokens = new TokenStore(path.join(dataDir, 'google-akun.json'), opts.enkripsi);
+
   const autoBackup = () => {
-    try {
-      const last = listBackups(backupDir)[0];
-      if (!last || Date.now() - last.mtimeMs > 12 * 3600 * 1000) backupNow(s, backupDir, 'otomatis');
-    } catch (e) { logErr(e); }
+    for (const w of [legacy, ...ruang.values()]) {
+      try {
+        const last = listBackups(w.backupDir)[0];
+        if (!last || Date.now() - last.mtimeMs > 12 * 3600 * 1000) backupNow(w.store, w.backupDir, 'otomatis');
+      } catch (e) { logErr(e); }
+    }
   };
   autoBackup();
   const timer = setInterval(autoBackup, 3600 * 1000);
@@ -383,7 +397,8 @@ function start(opts = {}) {
   /* ---------- akun, sesi, tampilan ---------- */
   const getP = (k) => { const r = s.get('SELECT v FROM pengaturan WHERE k=?', k); return r ? r.v : ''; };
   const setP = (k, v) => s.run('INSERT INTO pengaturan(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, String(v));
-  const sessions = new Map(); // token -> { exp }
+  const denganToko = (st, fn) => { const t = s; s = st; try { return fn(); } finally { s = t; } };
+  const sessions = new Map(); // token -> { exp, ws }
   const cookieName = () => 'pgm_sid_' + port;
   const bacaCookie = (req) => {
     const m = String(req.headers.cookie || '').split(';').map((x) => x.trim()).find((x) => x.startsWith(cookieName() + '='));
@@ -394,11 +409,11 @@ function start(opts = {}) {
     if (!x) return null;
     if (x.exp < Date.now()) { sessions.delete(t); return null; }
     x.exp = Date.now() + SESI_MS;
-    return { token: t };
+    return { token: t, ws: x.ws };
   };
-  const bukaSesi = (ctx) => {
+  const bukaSesi = (ctx, ws = legacy) => {
     const token = crypto.randomBytes(32).toString('hex');
-    sessions.set(token, { exp: Date.now() + SESI_MS });
+    sessions.set(token, { exp: Date.now() + SESI_MS, ws });
     ctx.cookies.push(`${cookieName()}=${token}; Path=/; HttpOnly; SameSite=Strict`);
   };
   const tutupSemuaSesi = (kecuali) => { for (const t of [...sessions.keys()]) if (t !== kecuali) sessions.delete(t); };
@@ -430,8 +445,12 @@ function start(opts = {}) {
   const tampilan = () => ({ logo: getP('tampil_logo'), sekolah: getP('tampil_sekolah'), ...temaTersimpan(), ...prefTersimpan() });
 
   R('GET', '/api/publik', ({ req }) => {
-    const a = akun(), masuk = !!(a.nama && sesiDari(req));
-    return { ok: true, terdaftar: !!a.nama, masuk, nama: masuk ? a.nama : '', guru: masuk ? getP('tampil_guru') : '', versi: VERSI, ...tampilan() };
+    const se = sesiDari(req), a = denganToko(legacy.store, akun);
+    const g = !!se && se.ws.jenis === 'google', masuk = !!se && (g || !!a.nama);
+    return {
+      ok: true, terdaftar: !!a.nama, masuk, jenis: masuk ? se.ws.jenis : '', nama: masuk ? (g ? se.ws.nama : a.nama) : '', email: masuk && g ? se.ws.email : '',
+      guru: masuk ? getP('tampil_guru') : '', versi: VERSI, google: { dikonfigurasi: !!oauth, akun: tokens.daftar() }, ...tampilan(),
+    };
   });
   R('POST', '/api/daftar', ({ body: b, ctx }) => {
     const out = s.tx(() => {
@@ -454,9 +473,11 @@ function start(opts = {}) {
     bukaSesi(ctx);
     return { ok: true, nama: a.nama };
   });
-  R('POST', '/api/logout', ({ req, ctx }) => {
-    const t = bacaCookie(req); if (t) sessions.delete(t);
+  R('POST', '/api/logout', async ({ req, body: b, ctx }) => {
+    const t = bacaCookie(req), se = t && sessions.get(t);
+    if (t) sessions.delete(t);
     ctx.cookies.push(`${cookieName()}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`);
+    if (se && se.ws.jenis === 'google') await lepasRuang(se.ws, !!b.lupakan);
     return { ok: true };
   });
   R('POST', '/api/pulihkan', ({ body: b, ctx }) => {
@@ -471,7 +492,8 @@ function start(opts = {}) {
     tutupSemuaSesi(); bukaSesi(ctx);
     return { ok: true, nama: a.nama, kodePemulihan: kodeBaru };
   });
-  R('PUT', '/api/akun/sandi', ({ req, body: b }) => {
+  R('PUT', '/api/akun/sandi', ({ req, body: b, ws }) => {
+    if (ws.jenis !== 'lokal') bad('Akun Google tidak memakai kata sandi aplikasi');
     jagaPercobaan();
     const a = akun();
     if (!cekHash(typeof b.lama === 'string' ? b.lama : '', a.salt, a.hash)) { catatGagal(); bad('Kata sandi saat ini salah', 401); }
@@ -481,7 +503,8 @@ function start(opts = {}) {
     tutupSemuaSesi(bacaCookie(req));
     return { ok: true };
   });
-  R('POST', '/api/akun/kode-baru', ({ body: b }) => {
+  R('POST', '/api/akun/kode-baru', ({ body: b, ws }) => {
+    if (ws.jenis !== 'lokal') bad('Akun Google tidak memakai kode pemulihan aplikasi');
     jagaPercobaan();
     const a = akun();
     if (!cekHash(typeof b.sandi === 'string' ? b.sandi : '', a.salt, a.hash)) { catatGagal(); bad('Kata sandi salah', 401); }
@@ -528,10 +551,117 @@ function start(opts = {}) {
     return { ok: true, ...tampilan(), guru: getP('tampil_guru') };
   });
 
+  /* ---------- masuk dengan Google + sinkronisasi Drive ---------- */
+  const batas = (p, ms) => new Promise((res) => { const t = setTimeout(() => res(null), ms); t.unref(); Promise.resolve(p).then((v) => { clearTimeout(t); res(v); }, () => { clearTimeout(t); res(null); }); });
+  const idAkun = (sub) => crypto.createHash('sha256').update(String(sub)).digest('hex').slice(0, 20);
+  const redirectUri = () => `http://127.0.0.1:${port}/api/google/callback`;
+  const pending = new Map(); // state -> { poll, verifier, ingat, dibuat, hasil, galat }
+  const bersihkanPending = () => { for (const [k, p] of pending) if (Date.now() - p.dibuat > 5 * 60 * 1000) pending.delete(k); };
+
+  async function tokenAkun(ws) {
+    if (ws.tok.access && ws.tok.exp > Date.now() + 60000) return ws.tok.access;
+    if (!oauth || !ws.tok.refresh) throw new GoogleError('masuk', 'Masuk ke Google untuk menyinkronkan data.');
+    try { const t = await oauth.segarkan(ws.tok.refresh); ws.tok.access = t.access; ws.tok.exp = t.exp; return t.access; }
+    catch (e) { if (e.jenis === 'masuk') { ws.tok.refresh = null; ws.tok.access = null; tokens.hapus(ws.id); } throw e; }
+  }
+  function bukaRuang({ id, email, nama }) {
+    let ws = ruang.get(id);
+    if (!ws) {
+      const dir = path.join(dataDir, 'akun', id), o = openStore(dir);
+      ws = { jenis: 'google', id, store: o.store, dir, file: o.file, backupDir: o.backupDir, warning: o.warning, email, nama, tok: { refresh: null, access: null, exp: 0 } };
+      ws.sync = new SyncAkun({ store: ws.store, dir, drive, versi: VERSI, tokenFn: () => tokenAkun(ws) });
+      ws.sync.log = logErr;
+      ruang.set(id, ws);
+    }
+    ws.email = email; ws.nama = nama;
+    return ws;
+  }
+  // Dipanggil saat keluar: kirim perubahan terakhir, lalu tutup database akun itu bila tidak ada sesi lain yang memakainya.
+  async function lepasRuang(ws, lupa) {
+    if ([...sessions.values()].some((x) => x.ws === ws)) return;
+    await ws.sync.tutup(8000);
+    if (lupa) { if (oauth && ws.tok.refresh) await oauth.cabut(ws.tok.refresh); tokens.hapus(ws.id); }
+    ruang.delete(ws.id);
+    try { ws.store.close(); } catch { /* sudah tertutup */ }
+  }
+  const halamanBalik = (ok, pesan) => ({ __html: `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Penilaian Guru Mapel</title><body style="font-family:system-ui,sans-serif;background:#14100d;color:#f1ead7;display:grid;place-items:center;min-height:100vh;margin:0"><div style="max-width:420px;padding:32px;text-align:center"><div style="font-size:44px">${ok ? '&#10003;' : '&#10007;'}</div><h2 style="margin:8px 0">${ok ? 'Berhasil masuk' : 'Gagal masuk'}</h2><p style="color:#bdb7a5;line-height:1.6">${pesan.replace(/[<>&]/g, '')}</p></div></body></html>` });
+
+  R('POST', '/api/google/mulai', ({ body: b }) => {
+    if (!oauth) bad('Masuk dengan Google belum dikonfigurasi. Lihat README (bagian Masuk dengan Google).', 400);
+    bersihkanPending();
+    if (pending.size >= 10) bad('Terlalu banyak proses masuk yang tertunda. Coba lagi sebentar.', 429);
+    const { verifier, challenge } = buatPkce(), state = crypto.randomBytes(24).toString('hex'), poll = crypto.randomBytes(24).toString('hex');
+    pending.set(state, { poll, verifier, ingat: b.ingat !== false, dibuat: Date.now(), hasil: null, galat: '' });
+    return { ok: true, url: oauth.url({ redirect: redirectUri(), state, challenge }), poll };
+  });
+  R('GET', '/api/google/callback', async ({ query }) => {
+    const p = pending.get(query.get('state') || '');
+    if (!p || p.hasil || p.galat) return halamanBalik(false, 'Permintaan masuk tidak dikenal atau sudah kedaluwarsa. Tutup halaman ini dan coba lagi dari aplikasi.');
+    if (query.get('error')) { p.galat = query.get('error') === 'access_denied' ? 'Masuk dibatalkan.' : 'Google menolak: ' + query.get('error'); return halamanBalik(false, p.galat); }
+    try {
+      p.hasil = await oauth.tukar(query.get('code') || '', p.verifier, redirectUri());
+      return halamanBalik(true, 'Kembali ke aplikasi Penilaian Guru Mapel. Halaman ini boleh ditutup.');
+    } catch (e) { p.galat = e.message; return halamanBalik(false, e.message); }
+  });
+  R('GET', '/api/google/tunggu', async ({ query, ctx }) => {
+    const entri = [...pending.entries()].find(([, p]) => p.poll === query.get('poll'));
+    if (!entri) bad('Proses masuk tidak ditemukan atau sudah kedaluwarsa', 404);
+    const [state, p] = entri;
+    if (p.galat) { pending.delete(state); return { ok: true, status: 'gagal', error: p.galat }; }
+    if (!p.hasil) return { ok: true, status: 'menunggu' };
+    pending.delete(state);
+    const h = p.hasil, ws = bukaRuang({ id: idAkun(h.profil.sub), email: h.profil.email, nama: h.profil.nama });
+    ws.tok = { refresh: h.refresh, access: h.access, exp: h.exp };
+    if (p.ingat) tokens.simpan({ id: ws.id, email: ws.email, nama: ws.nama, refresh: h.refresh }); else tokens.hapus(ws.id);
+    ws.sync.berhenti = false; ws.sync.mulaiBerkala();
+    await batas(ws.sync.sekarang(), 25000); // perangkat baru: unduh data dari Drive sebelum tampilan dibuka
+    bukaSesi(ctx, ws);
+    return { ok: true, status: 'selesai', nama: ws.nama, email: ws.email, sinkron: ws.sync.status() };
+  });
+  R('POST', '/api/google/batal', ({ body: b }) => {
+    for (const [k, p] of pending) if (p.poll === b.poll) pending.delete(k);
+    return { ok: true };
+  });
+  // "Lanjutkan sebagai ...": memakai akun yang diingat di komputer ini tanpa harus online.
+  R('POST', '/api/google/lanjut', ({ body: b, ctx }) => {
+    const t = tokens.ambil(String(b.id || ''));
+    if (!t) bad('Akun itu belum diingat di komputer ini. Masuk dengan Google.', 404);
+    const ws = bukaRuang({ id: t.id, email: t.email, nama: t.nama });
+    ws.tok.refresh = t.refresh;
+    ws.sync.berhenti = false; ws.sync.mulaiBerkala(); ws.sync.jadwalkan(1500);
+    bukaSesi(ctx, ws);
+    return { ok: true, nama: ws.nama, email: ws.email };
+  });
+  R('GET', '/api/sync/status', ({ ws }) => (ws.jenis === 'google' ? { ok: true, aktif: true, email: ws.email, nama: ws.nama, ...ws.sync.status() } : { ok: true, aktif: false }));
+  R('POST', '/api/sync/sekarang', async ({ ws }) => {
+    if (ws.jenis !== 'google') bad('Sinkronisasi hanya untuk akun Google');
+    await batas(ws.sync.sekarang(), 25000);
+    return { ok: true, aktif: true, email: ws.email, nama: ws.nama, ...ws.sync.status() };
+  });
+  // Memindahkan data dari akun lokal lama ke akun Google ini (hanya bila akun Google ini masih kosong).
+  R('POST', '/api/sync/salin-lokal', ({ body: b, ws }) => {
+    if (ws.jenis !== 'google') bad('Hanya tersedia di akun Google');
+    const a = denganToko(legacy.store, akun);
+    if (a.nama && !cekHash(typeof b.sandi === 'string' ? b.sandi : '', a.salt, a.hash)) { catatGagal(); bad('Kata sandi akun lokal salah', 401); }
+    const n = (st, t) => st.get(`SELECT COUNT(*) AS n FROM ${t}`).n;
+    if (n(legacy.store, 'kelas') + n(legacy.store, 'mapel') === 0) bad('Tidak ada data di akun lokal', 404);
+    if (n(s, 'kelas') + n(s, 'mapel') + n(s, 'siswa') > 0) bad('Akun Google ini sudah berisi data. Salin hanya bisa dilakukan saat masih kosong.', 409);
+    const st = getState(legacy.store);
+    const hasil = s.tx(() => {
+      const r = importState(s, st);
+      for (const k of ['tampil_logo', 'tampil_sekolah', 'tampil_guru', 'tampil_tema', 'tampil_pal', 'tampil_mode', 'tampil_wbatas']) {
+        const v = denganToko(legacy.store, () => getP(k)); if (v) setP(k, v);
+      }
+      return r;
+    });
+    ws.sync.jadwalkan(500);
+    return withState(hasil);
+  });
+
   R('GET', '/api/ping', () => ({ ok: true }));
   R('GET', '/api/state', () => ({ ok: true, state: getState(s) }));
-  R('GET', '/api/info', () => ({ ok: true, versi: VERSI, mesin: s.engine, dataDir, dbFile, backupDir, peringatan: info.warning, cadangan: listBackups(backupDir).slice(0, 10).map(({ nama, ukuran, waktu }) => ({ nama, ukuran, waktu })) }));
-  R('POST', '/api/backup', () => ({ ok: true, file: backupNow(s, backupDir, 'manual') }));
+  R('GET', '/api/info', ({ ws }) => ({ ok: true, versi: VERSI, mesin: s.engine, dataDir: ws.dir, dbFile: ws.file, backupDir: ws.backupDir, peringatan: ws.warning, cadangan: listBackups(ws.backupDir).slice(0, 10).map(({ nama, ukuran, waktu }) => ({ nama, ukuran, waktu })) }));
+  R('POST', '/api/backup', ({ ws }) => ({ ok: true, file: backupNow(s, ws.backupDir, 'manual') }));
 
   R('PUT', '/api/pengaturan', ({ body: b }) => {
     const tahun = cleanName(b.tahun, 'Tahun ajaran', 20), semester = cleanName(b.semester, 'Semester', 20);
@@ -862,14 +992,14 @@ function start(opts = {}) {
     return withState();
   });
 
-  R('POST', '/api/restore', ({ body: b }) => {
-    const file = backupNow(s, backupDir, 'pra-pemulihan');
+  R('POST', '/api/restore', ({ body: b, ws }) => {
+    const file = backupNow(s, ws.backupDir, 'pra-pemulihan');
     const res = s.tx(() => importState(s, b.state));
     return withState({ ...res, cadangan: file });
   });
-  R('POST', '/api/reset', ({ body: b }) => {
+  R('POST', '/api/reset', ({ body: b, ws }) => {
     if (b.konfirmasi !== 'HAPUS') bad('Konfirmasi tidak sesuai');
-    const file = backupNow(s, backupDir, 'pra-hapus');
+    const file = backupNow(s, ws.backupDir, 'pra-hapus');
     s.tx(() => wipe(s));
     return withState({ cadangan: file });
   });
@@ -893,7 +1023,16 @@ function start(opts = {}) {
     res.end(body);
   };
   // Hanya rute ini yang boleh diakses tanpa masuk; semua rute data lain wajib punya sesi.
-  const PUBLIK = new Set(['GET /api/ping', 'GET /api/publik', 'POST /api/login', 'POST /api/daftar', 'POST /api/logout', 'POST /api/pulihkan']);
+  const PUBLIK = new Set(['GET /api/ping', 'GET /api/publik', 'POST /api/login', 'POST /api/daftar', 'POST /api/logout', 'POST /api/pulihkan',
+    'POST /api/google/mulai', 'GET /api/google/callback', 'GET /api/google/tunggu', 'POST /api/google/batal', 'POST /api/google/lanjut']);
+  // Rute akun lokal selalu memakai database lokal, walau ada sesi Google yang sedang terbuka.
+  const LOKAL = new Set(['POST /api/login', 'POST /api/daftar', 'POST /api/pulihkan']);
+  const TANPA_SINKRON = /^\/api\/(google|sync|logout|login|daftar|pulihkan|ping|publik)/;
+  const sendHtml = (res, html) => {
+    const body = Buffer.from(html, 'utf8');
+    res.writeHead(200, { ...baseHeaders, 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': body.length });
+    res.end(body);
+  };
   const readBody = (req) => new Promise((resolve, reject) => {
     const chunks = []; let size = 0;
     req.on('data', (c) => { size += c.length; if (size > 25 * 1024 * 1024) { reject(new HttpError(413, 'Data terlalu besar')); req.destroy(); } else chunks.push(c); });
@@ -915,21 +1054,29 @@ function start(opts = {}) {
         if (req.method !== 'GET' && req.headers['x-pgm'] !== '1') bad('Permintaan tidak sah', 403);
         const route = routes.map((r) => ({ r, m: r.re.exec(url.pathname) })).find((x) => x.m && x.r.m === req.method);
         if (!route) bad('Alamat tidak ditemukan', 404);
-        if (!PUBLIK.has(req.method + ' ' + url.pathname) && !sesiDari(req)) {
+        const kunciRute = req.method + ' ' + url.pathname, se = sesiDari(req);
+        if (!PUBLIK.has(kunciRute) && !se) {
           return sendJson(res, 401, { ok: false, perluLogin: true, error: 'Sesi berakhir. Silakan masuk kembali.' });
         }
         const body = req.method === 'GET' || req.method === 'DELETE' ? {} : await readBody(req);
         const ctx = { cookies: [] };
+        const ws = se && !LOKAL.has(kunciRute) ? se.ws : legacy;
         let out;
-        try { out = route.r.h({ params: { ...route.m.groups }, query: url.searchParams, body, req, ctx }); }
+        try {
+          s = ws.store; // database untuk permintaan ini (pengatur rute berjalan sinkron sampai pemanggilan await pertama)
+          out = await route.r.h({ params: { ...route.m.groups }, query: url.searchParams, body, req, ctx, ws });
+          if (req.method !== 'GET' && ws.jenis === 'google' && !TANPA_SINKRON.test(url.pathname)) ws.sync.jadwalkan();
+        }
         catch (e) {
           if (e instanceof HttpError) throw e;
           if (/constraint|UNIQUE|FOREIGN KEY|CHECK/i.test(String(e.message))) { logErr(e); throw new HttpError(409, 'Data bertabrakan dengan data yang sudah ada, perubahan dibatalkan'); }
           throw e;
         }
+        if (out && typeof out.__html === 'string') return sendHtml(res, out.__html);
         return sendJson(res, 200, out, ctx.cookies);
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') bad('Metode tidak didukung', 405);
+      s = legacy.store; // halaman awal memakai tema database lokal
       let rel = decodeURIComponent(url.pathname);
       if (rel === '/') rel = '/index.html';
       const abs = path.resolve(staticDir, '.' + rel);
@@ -958,12 +1105,14 @@ function start(opts = {}) {
       resolve({
         port, url: `http://127.0.0.1:${port}`, dataDir, dbFile, backupDir, engine: s.engine, warning,
         backupNow: (reason = 'manual') => backupNow(s, backupDir, reason),
-        close: () => new Promise((r) => {
-          if (closed) return r();
+        close: async () => {
+          if (closed) return;
           closed = true; clearInterval(timer);
-          server.close(() => { s.close(); r(); });
-          if (server.closeAllConnections) server.closeAllConnections();
-        }),
+          for (const w of [...ruang.values()]) { try { await w.sync.tutup(6000); } catch { /* data tetap aman di lokal */ } } // kirim perubahan terakhir ke Drive
+          await new Promise((r) => { server.close(() => r()); if (server.closeAllConnections) server.closeAllConnections(); });
+          for (const w of ruang.values()) { try { w.store.close(); } catch { /* sudah tertutup */ } }
+          legacy.store.close();
+        },
       });
     });
   });
