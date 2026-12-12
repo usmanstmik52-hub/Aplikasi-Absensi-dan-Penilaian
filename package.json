@@ -1,7 +1,7 @@
 {
   "name": "penilaian-guru-mapel",
   "productName": "Penilaian Guru Mapel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Aplikasi desktop penilaian, capaian pembelajaran, dan absensi untuk guru mata pelajaran",
   "main": "main.js",
   "private": true,
