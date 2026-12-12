@@ -444,11 +444,12 @@ function start(opts = {}) {
   };
   const tampilan = () => ({ logo: getP('tampil_logo'), sekolah: getP('tampil_sekolah'), ...temaTersimpan(), ...prefTersimpan() });
 
+  const lokalPunyaData = () => { try { return ['kelas', 'mapel', 'siswa'].some((t) => legacy.store.get(`SELECT COUNT(*) AS n FROM ${t}`).n > 0); } catch { return false; } };
   R('GET', '/api/publik', ({ req }) => {
     const se = sesiDari(req), a = denganToko(legacy.store, akun);
     const g = !!se && se.ws.jenis === 'google', masuk = !!se && (g || !!a.nama);
     return {
-      ok: true, terdaftar: !!a.nama, masuk, jenis: masuk ? se.ws.jenis : '', nama: masuk ? (g ? se.ws.nama : a.nama) : '', email: masuk && g ? se.ws.email : '',
+      ok: true, terdaftar: !!a.nama, lokalAda: lokalPunyaData(), masuk, jenis: masuk ? se.ws.jenis : '', nama: masuk ? (g ? se.ws.nama : a.nama) : '', email: masuk && g ? se.ws.email : '',
       guru: masuk ? getP('tampil_guru') : '', versi: VERSI, google: { dikonfigurasi: !!oauth, akun: tokens.daftar() }, ...tampilan(),
     };
   });

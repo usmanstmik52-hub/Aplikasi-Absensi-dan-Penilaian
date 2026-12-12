@@ -6,7 +6,9 @@
   "main": "main.js",
   "private": true,
   "author": "Usman",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "start": "electron .",
     "server": "node server.js",
@@ -22,11 +24,57 @@
   "build": {
     "appId": "id.sch.smkn5konsel.penilaianguru",
     "productName": "Penilaian Guru Mapel",
-    "files": ["main.js", "server.js", "db.js", "merge.js", "google.js", "sync.js", "selftest.js", "package.json", "google-config.json", "public/**/*"],
-    "directories": { "output": "dist", "buildResources": "build" },
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false, "deleteAppDataOnUninstall": false },
-    "mac": { "target": "dmg", "category": "public.app-category.education", "identity": null },
-    "linux": { "target": "AppImage", "category": "Education" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "server.js",
+      "db.js",
+      "merge.js",
+      "google.js",
+      "sync.js",
+      "selftest.js",
+      "package.json",
+      "google-config.json",
+      "public/**/*"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.education",
+      "identity": null
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Education"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "usmanstmik52-hub",
+        "repo": "Aplikasi-Absensi-dan-Penilaian"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
   }
 }
