@@ -331,7 +331,7 @@ const K=['fm','sm','st','sa'],KL={fm:'Formatif',sm:'Sumatif materi',st:'STS',sa:
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 let S=null,CUR='',page='dash',ak='',am='',INFO=null;
-let PUB={terdaftar:false,masuk:false,jenis:'',email:'',nama:'',guru:'',logo:'',sekolah:''};
+let PUB={terdaftar:false,lokalAda:false,masuk:false,jenis:'',email:'',nama:'',guru:'',logo:'',sekolah:''};
 let GG={dikonfigurasi:false,akun:[]},SY={versi:null,status:'',tunda:false},SYs=null;
 let F={uid:rid(),editId:null,jenis:'fm',cps:[],tgl:today(),nilai:{}};
 let AB={tgl:today(),key:'',st:{},dirty:false,exist:false,missing:false,timer:null};
@@ -729,6 +729,7 @@ atur:()=>{if(!S.kelas.find(k=>k.id===ak))ak=S.kelas[0]?.id||'';const f=(i,l,v,t=
  ${I.peringatan?`<div class="note red">${e(I.peringatan)}</div>`:''}
  <div class="row"><button onclick="expD()">Unduh cadangan Excel</button><button class="g" onclick="$('#imp').click()">Pulihkan dari cadangan</button><button class="g" onclick="mkBackup()">Buat salinan database sekarang</button></div>
  <p class="hint" style="margin:0 0 6px">Lokasi database: <b>${e(I.dbFile||'-')}</b><br>Folder salinan otomatis: <b>${e(I.backupDir||'-')}</b> · ${(I.cadangan||[]).length?'terakhir: '+e(new Date(I.cadangan[0].waktu).toLocaleString('id-ID')):'belum ada salinan'} · versi aplikasi ${e(I.versi||'-')}</p></div>
+ <div class="card"><h3 style="margin-bottom:6px">Pembaruan aplikasi</h3><div id="upd">${updCard()}</div></div>
  <div class="card"><h3 style="margin-bottom:6px">Tentang aplikasi</h3><p style="margin:0">${e(CREDIT)}</p><p class="hint" style="margin:4px 0 0">\u00a9 ${new Date().getFullYear()} Hak cipta dilindungi.</p></div>
  <div class="card"><h3 style="margin-bottom:6px">Zona hati-hati</h3><p class="hint">Menghapus semua data mengosongkan database. Salinan database dibuat otomatis lebih dulu.</p><div class="row"><button class="g" onclick="demo()">Muat data contoh (hanya jika kosong)</button><button class="d" onclick="resetD()">Hapus semua data</button></div></div>`}};
 function render(){if(!S)return;applyTema(document.documentElement.getAttribute('data-theme')||'light');if(!MENU().some(x=>x[0]===page))page=MODE==='wali'?'wdash':'dash';if(!S.ajar.find(a=>a.id===CUR))CUR=S.ajar[0]?.id||'';
@@ -790,6 +791,22 @@ const delCP=once(async id=>{await flushCP();const c=S.mapel.flatMap(m=>m.cp).fin
 const mkBackup=once(async()=>{const r=await api('POST','/api/backup');await loadInfo();render();toast('Salinan database dibuat: '+r.file.split(/[\\/]/).pop(),5000)});
 const demo=once(async()=>{await api('POST','/api/demo');CUR=S.ajar[0]?.id||'';AB.key='';render();toast('Data contoh dimuat. Hapus lewat Data & pengaturan bila sudah tidak perlu.',5000)});
 const resetD=once(async()=>{const v=await modal({title:'Hapus semua data',msg:'Seluruh kelas, mapel, siswa, CP, penilaian, dan absensi akan dihapus dari database (salinan dibuat otomatis lebih dulu).\nKetik HAPUS untuk melanjutkan.',fields:[{label:'Konfirmasi',placeholder:'HAPUS'}],ok:'Hapus semua',danger:true});if(!v)return;if(v[0].trim()!=='HAPUS')return toast('Konfirmasi tidak sesuai. Tidak ada yang dihapus.',4000,true);await api('POST','/api/reset',{konfirmasi:'HAPUS'});CUR='';AB.key='';resetForm();await loadInfo();render();toast('Semua data dihapus. Salinan ada di folder cadangan.',5000)});
+/* Pembaruan manual: aplikasi tidak pernah mengunduh atau memasang versi baru sendiri, hanya setelah tombol diklik. */
+let UPD={s:'idle',v:'',p:0,m:''};
+function updCard(){
+ if(!window.pembaruan)return '<p class="hint" style="margin:0">Fitur pembaruan hanya tersedia di aplikasi desktop yang sudah dipasang.</p>';
+ const v=e(INFO?.versi||'-'),u=UPD;
+ const info={idle:`Versi terpasang ${v}.`,cek:'Memeriksa versi terbaru...',baru:`Versi baru <b>${e(u.v)}</b> tersedia. Data Anda tetap aman saat pembaruan.`,tidak:`Versi ${v} sudah yang terbaru.`,unduh:`Mengunduh versi ${e(u.v)}: <b>${u.p}%</b>. Jangan tutup aplikasi.`,siap:'Unduhan selesai. Aplikasi akan ditutup, dipasang, lalu terbuka kembali.',gagal:`Gagal: ${e(u.m)}`}[u.s]||'';
+ const b=u.s==='baru'?`<button onclick="updUnduh()">Update sekarang</button>`:u.s==='cek'||u.s==='unduh'||u.s==='siap'?'':`<button class="g" onclick="updCek()">Cek pembaruan</button>`;
+ return `<p class="hint" style="margin:0 0 10px">${info}</p>${b?`<div class="row" style="margin:0">${b}</div>`:''}`;
+}
+function updSet(x){UPD={...UPD,...x};const n=$('#upd');if(n)n.innerHTML=updCard()}
+function updCek(){updSet({s:'cek'});window.pembaruan.cek()}
+function updUnduh(){updSet({s:'unduh',p:0});window.pembaruan.unduh()}
+if(window.pembaruan)window.pembaruan.onStatus(x=>{
+ if(x.s==='siap')updSet(x),setTimeout(()=>window.pembaruan.pasang(),1500);else updSet(x);
+ if(x.s==='baru'&&x.otomatis)toast('Versi baru '+x.v+' tersedia di Data & pengaturan',5000);
+});
 async function loadInfo(){try{const r=await fetch('/api/info',{cache:'no-store'});INFO=await r.json()}catch{}}
 
 /* ===== Excel (.xlsx) tanpa library: tulis & baca ===== */
@@ -997,7 +1014,7 @@ document.addEventListener('keydown',capsCek);document.addEventListener('keyup',c
 /* ===== Google: masuk dan sinkronisasi ===== */
 async function muatPublik(){
  const r=await fetch('/api/publik',{cache:'no-store'}),j=await r.json();if(!j.ok)throw new Error(j.error);
- PUB={terdaftar:j.terdaftar,masuk:j.masuk,jenis:j.jenis||'',email:j.email||'',nama:j.nama||'',guru:j.guru||'',logo:j.logo||'',sekolah:j.sekolah||''};
+ PUB={terdaftar:j.terdaftar,lokalAda:!!j.lokalAda,masuk:j.masuk,jenis:j.jenis||'',email:j.email||'',nama:j.nama||'',guru:j.guru||'',logo:j.logo||'',sekolah:j.sekolah||''};
  GG=j.google||{dikonfigurasi:false,akun:[]};
  if(j.mode==='wali'||j.mode==='mapel')MODE=j.mode;if(j.wbatas)_wb={..._wb,...j.wbatas};if(PALS[j.pal])palSet(j.pal);if(j.tema==='dark'||j.tema==='light')document.documentElement.setAttribute('data-theme',j.tema);palApply();return j}
 const modeAwal=()=>GG.dikonfigurasi?'pilih':(PUB.terdaftar?'masuk':'daftar');
@@ -1018,7 +1035,7 @@ async function gTunggu(id){
   catch(x){GP=null;LG.mode='pilih';LG.msg=x.message||'Gagal masuk';lgRender();return}}}
 async function gBatal(){const id=GP;GP=null;if(id)lgCall('POST','/api/google/batal',{poll:id.poll}).catch(()=>{});LG.mode='pilih';LG.msg='';lgRender()}
 async function gLanjut(id){try{await lgCall('POST','/api/google/lanjut',{id});await sesudahMasuk()}catch(x){lgErr(x.message||'Gagal membuka akun')}}
-async function sesudahMasuk(){await muatPublik();await bukaApp()}
+async function sesudahMasuk(){await muatPublik();await bukaApp();setTimeout(()=>tawarkanSalinLokal().catch(()=>{}),600)}
 
 const SYT={ok:'Tersinkron',sinkron:'Menyinkronkan…',offline:'Offline',masuk:'Perlu masuk ulang',galat:'Gagal sinkron',versi:'Perbarui aplikasi',penuh:'Drive penuh',diam:'Menyiapkan…'};
 const syKey=j=>j.berjalan?'sinkron':(j.status||'diam');
@@ -1045,11 +1062,18 @@ async function syMuatUlang(v){
 setInterval(()=>syPoll(),15000);
 let syFokus=0;window.addEventListener('focus',()=>{if(Date.now()-syFokus>30000){syFokus=Date.now();syPoll(true)}});
 const syKlik=once(async()=>{if(PUB.jenis!=='google')return;toast('Menyinkronkan…',1500);await syPoll(true);const k=SYs?syKey(SYs):'';toast(k==='ok'?'Sudah tersinkron dengan Google Drive':(SYs&&SYs.pesan)||'Belum tersinkron',4000,k!=='ok')});
-const salinLokal=once(async()=>{const v=await modal({title:'Salin data dari akun lokal',msg:'Seluruh data akun lokal lama akan disalin ke akun Google ini, lalu dikirim ke Google Drive. Masukkan kata sandi akun lokal.',fields:[{label:'Kata sandi akun lokal',type:'password'}],ok:'Salin',danger:false});if(!v)return;await api('POST','/api/sync/salin-lokal',{sandi:v[0]});CUR=S.ajar[0]?.id||'';AB.key='';render();toast('Data lokal disalin. Sedang dikirim ke Google Drive.',5000)});
+const salinLokal=once(async()=>{const perluSandi=PUB.terdaftar;let sandi='';if(perluSandi){const v=await modal({title:'Salin data dari akun lokal',msg:'Data akun lokal lama (kelas, siswa, nilai, absensi) akan disalin ke akun Google ini lalu dikirim ke Google Drive. Data lokal tidak dihapus. Masukkan kata sandi akun lokal.',fields:[{label:'Kata sandi akun lokal',type:'password'}],ok:'Salin',danger:false});if(!v)return;sandi=v[0]}await api('POST','/api/sync/salin-lokal',{sandi});CUR=S.ajar[0]?.id||'';AB.key='';render();toast('Data lokal disalin. Sedang dikirim ke Google Drive.',5000)});
+/* Setelah masuk dengan Google: bila akun Google ini masih kosong dan di komputer ini ada data akun lokal lama, tawarkan menyalinnya. */
+async function tawarkanSalinLokal(){
+ if(PUB.jenis!=='google'||!PUB.lokalAda||!S)return;
+ if(S.kelas.length||S.mapel.length||S.siswa.length)return;
+ const ya=await modal({title:'Data lokal ditemukan',msg:'Di komputer ini ada data dari akun lokal lama, sedangkan akun Google ini masih kosong. Salin data lokal ke akun Google ini agar ikut tersinkron? Data lokal tetap tersimpan.',ok:'Ya, salin',danger:false});
+ if(ya)await salinLokal();
+}
 function gCard(){const s=SYs||{},k=SYs?syKey(s):'diam',kosong=S&&!S.kelas.length&&!S.mapel.length&&!S.siswa.length;
  return `<div class="card"><h3 style="margin-bottom:6px">Akun Google &amp; sinkronisasi</h3><p class="hint">Masuk sebagai <b>${e(PUB.nama)}</b> (${e(PUB.email)}). Data disimpan di komputer ini lalu otomatis disalin ke folder tersembunyi aplikasi di Google Drive Anda sendiri, yang tidak bisa dilihat aplikasi lain. Masuk dengan akun Google yang sama di perangkat lain untuk membuka data yang sama.</p>
  <p class="hint">Status: <b class="${k==='ok'?'ok':k==='sinkron'?'':'bad'}">${e(SYT[k]||k)}</b>${s.terakhir?' · terakhir tersinkron '+e(new Date(s.terakhir).toLocaleString('id-ID')):''}${s.pesan?`<br><span class="bad">${e(s.pesan)}</span>${k==='masuk'?' Pilih Keluar, lalu masuk dengan Google lagi.':''}`:''}${s.konflik?`<br>Penggabungan terakhir menemukan ${s.konflik} data yang diubah di dua perangkat sekaligus; data dari perangkat yang menggabungkan dipakai.`:''}</p>
- <div class="row"><button onclick="syKlik()">Sinkronkan sekarang</button>${PUB.terdaftar&&kosong?'<button class="g" onclick="salinLokal()">Salin data dari akun lokal lama</button>':''}<button class="g" onclick="keluar()">Keluar</button><button class="d" onclick="keluar(true)">Keluar &amp; lupakan akun ini</button></div></div>`}
+ <div class="row"><button onclick="syKlik()">Sinkronkan sekarang</button>${PUB.lokalAda&&kosong?'<button class="g" onclick="salinLokal()">Salin data dari akun lokal lama</button>':''}<button class="g" onclick="keluar()">Keluar</button><button class="d" onclick="keluar(true)">Keluar &amp; lupakan akun ini</button></div></div>`}
 
 /* ===== mulai ===== */
 (async function init(){
