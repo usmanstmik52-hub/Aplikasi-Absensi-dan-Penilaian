@@ -86,7 +86,7 @@ test('database dibuka ulang: skema dan data utuh, versi skema tercatat', () => {
   base(s); s.close();
   ({ store: s } = openStore(dir));
   assert.equal(s.get('SELECT COUNT(*) n FROM siswa').n, 2);
-  assert.equal(Object.values(s.get('PRAGMA user_version'))[0], 8);
+  assert.equal(Object.values(s.get('PRAGMA user_version'))[0], 9);
   assert.equal(Object.values(s.get('PRAGMA foreign_keys'))[0], 1);
   s.close();
 });
@@ -106,7 +106,7 @@ PRAGMA user_version=1;`);
   fails(() => s.run("INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES('a','2026-08-02','s1','B')"), /CHECK/i);
   s.close();
   ({ store: s } = openStore(dir));
-  assert.equal(Object.values(s.get('PRAGMA user_version'))[0], 8);
+  assert.equal(Object.values(s.get('PRAGMA user_version'))[0], 9);
   assert.deepEqual(s.all('SELECT siswa_id,status FROM absensi ORDER BY siswa_id').map((r) => [r.siswa_id, r.status]), [['s1', 'H'], ['s2', 'A']]);
   s.run("INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES('a','2026-08-02','s1','B')");
   fails(() => s.run("INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES('a','2026-08-02','s2','Z')"), /CHECK/i);
@@ -123,11 +123,47 @@ test('migrasi v2 ke v3: tabel rekap manual dan poin pengurangan default tersedia
   s.db.exec("DROP TABLE absensi_manual; DELETE FROM pengaturan WHERE k LIKE 'poin_%'; PRAGMA user_version=2;");
   s.close();
   ({ store: s } = openStore(dir));
-  assert.equal(Object.values(s.get('PRAGMA user_version'))[0], 8);
+  assert.equal(Object.values(s.get('PRAGMA user_version'))[0], 9);
   assert.equal(s.all('SELECT status FROM absensi').length, 1);
   const p = Object.fromEntries(s.all("SELECT k,v FROM pengaturan WHERE k LIKE 'poin_%'").map((r) => [r.k, r.v]));
   assert.deepEqual(p, { poin_h: '0', poin_s: '0', poin_i: '1', poin_a: '5', poin_b: '5' });
   s.run("INSERT INTO absensi_manual(ajar_id,siswa_id,h,s,i,a,b) VALUES('a','s1',20,1,2,0,1)");
   fails(() => s.run("INSERT INTO absensi_manual(ajar_id,siswa_id,h) VALUES('a','s2',-1)"), /CHECK/i);
+  s.close();
+});
+
+test('migrasi v8 ke v9: jenis nilai akhir guru mapel (na) bertambah tanpa menghapus nilai yang sudah ada', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pgm-db-'));
+  let { store: s } = openStore(dir);
+  base(s);
+  s.run("INSERT INTO penilaian(id,uid,ajar_id,tgl,jenis) VALUES('p1','u1','a','2026-08-01','fm')");
+  s.run("INSERT INTO penilaian(id,uid,ajar_id,tgl,jenis) VALUES('p2','u2','a','2026-09-01','sa')");
+  s.run("INSERT INTO nilai(penilaian_id,siswa_id,nilai) VALUES('p1','s1',80)");
+  s.run("INSERT INTO nilai(penilaian_id,siswa_id,nilai) VALUES('p2','s1',90)");
+  s.run("INSERT INTO nilai(penilaian_id,siswa_id,nilai) VALUES('p2','s2',70)");
+  // ubah menjadi bentuk database versi 8 (CHECK jenis tanpa 'na')
+  s.db.exec('PRAGMA foreign_keys=OFF');
+  s.db.exec(`CREATE TABLE penilaian_lama(id TEXT PRIMARY KEY, uid TEXT UNIQUE, ajar_id TEXT NOT NULL REFERENCES ajar(id) ON DELETE CASCADE, tgl TEXT NOT NULL, jenis TEXT NOT NULL CHECK(jenis IN ('fm','sm','st','sa')), dibuat TEXT NOT NULL DEFAULT (datetime('now')));
+INSERT INTO penilaian_lama SELECT id,uid,ajar_id,tgl,jenis,dibuat FROM penilaian;
+DROP TABLE penilaian;
+ALTER TABLE penilaian_lama RENAME TO penilaian;
+CREATE INDEX penilaian_ajar ON penilaian(ajar_id);
+PRAGMA user_version=8;`);
+  s.db.exec('PRAGMA foreign_keys=ON');
+  fails(() => s.run("INSERT INTO penilaian(id,ajar_id,tgl,jenis) VALUES('p3','a','2026-10-01','na')"), /CHECK/i);
+  s.close();
+  ({ store: s } = openStore(dir));
+  assert.equal(Object.values(s.get('PRAGMA user_version'))[0], 9);
+  assert.deepEqual(s.all('SELECT id,jenis FROM penilaian ORDER BY id').map((r) => [r.id, r.jenis]), [['p1', 'fm'], ['p2', 'sa']]);
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM nilai').n, 3);
+  assert.equal(s.all('PRAGMA foreign_key_check').length, 0);
+  s.run("INSERT INTO penilaian(id,ajar_id,tgl,jenis) VALUES('p3','a','2026-10-01','na')");
+  s.run("INSERT INTO nilai(penilaian_id,siswa_id,nilai) VALUES('p3','s1',85)");
+  fails(() => s.run("INSERT INTO penilaian(id,ajar_id,tgl,jenis) VALUES('p4','a','2026-10-01','zz')"), /CHECK/i);
+  // hapus kelas ajar tetap menghapus penilaian dan nilainya (kunci asing kembali aktif)
+  s.run("DELETE FROM ajar WHERE id='a'");
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM penilaian').n, 0);
+  assert.equal(s.get('SELECT COUNT(*) AS n FROM nilai').n, 0);
+  assert.ok(fs.readdirSync(dir).some((f) => /sebelum-v9\.db$/.test(f)), 'salinan sebelum migrasi harus ada');
   s.close();
 });
