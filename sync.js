@@ -14,7 +14,7 @@ const { Store } = require('./db');
 const { GoogleError } = require('./google');
 const M = require('./merge');
 
-const SKEMA = 8; // sama dengan PRAGMA user_version terbaru di db.js
+const SKEMA = 9; // sama dengan PRAGMA user_version terbaru di db.js
 
 class SyncAkun {
   constructor({ store, dir, tokenFn, drive, versi = '', perangkat = os.hostname() }) {

@@ -46,7 +46,7 @@ CREATE TABLE penilaian(
   uid TEXT UNIQUE,
   ajar_id TEXT NOT NULL REFERENCES ajar(id) ON DELETE CASCADE,
   tgl TEXT NOT NULL CHECK(tgl ${DATE_CHECK}),
-  jenis TEXT NOT NULL CHECK(jenis IN ('fm','sm','st','sa')),
+  jenis TEXT NOT NULL CHECK(jenis IN ('fm','sm','st','sa','na')),
   dibuat TEXT NOT NULL DEFAULT (datetime('now')));
 CREATE INDEX penilaian_ajar ON penilaian(ajar_id);
 CREATE TABLE penilaian_cp(
@@ -139,7 +139,7 @@ class Store {
   }
   migrate() {
     let v = Number(Object.values(this.get('PRAGMA user_version'))[0]);
-    if (v > 8) throw new Error('Database dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi.');
+    if (v > 9) throw new Error('Database dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi.');
     const ins = (k, val) => this.run('INSERT OR IGNORE INTO pengaturan(k,v) VALUES(?,?)', k, String(val));
     if (v === 0) {
       this.tx(() => {
@@ -150,7 +150,7 @@ class Store {
         ins('tahun', d.tahun); ins('semester', d.semester); ins('kkm', 75);
         ins('bobot_fm', 20); ins('bobot_sm', 30); ins('bobot_st', 20); ins('bobot_sa', 30);
         Object.entries(POIN_DEFAULT).forEach(([k, val]) => ins(k, val));
-        this.db.exec('PRAGMA user_version=8');
+        this.db.exec('PRAGMA user_version=9');
       });
       return;
     }
@@ -159,6 +159,11 @@ class Store {
       /* eslint-disable-next-line */
       const salinan = this.file.replace(/\.db$/, '') + '.sebelum-v8.db';
       if (!fs.existsSync(salinan)) this.snapshotTo(salinan);
+    }
+    if (v < 9) {
+      // Salinan database sebelum jenis penilaian "nilai akhir guru mapel" ditambahkan (versi 9).
+      const salinan9 = this.file.replace(/\.db$/, '') + '.sebelum-v9.db';
+      if (!fs.existsSync(salinan9)) this.snapshotTo(salinan9);
     }
     if (v === 1) {
       // v2: status absensi bertambah 'B' (bolos). SQLite tidak bisa mengubah CHECK, jadi tabel dibangun ulang.
@@ -227,6 +232,31 @@ ALTER TABLE absensi_baru RENAME TO absensi;`);
         if (!this.all('PRAGMA table_info(wali_rekap)').some((c) => c.name === 'bolos')) this.db.exec('ALTER TABLE wali_rekap ADD COLUMN bolos INTEGER NOT NULL DEFAULT 0 CHECK(bolos BETWEEN 0 AND 999)');
         this.db.exec('PRAGMA user_version=8');
       });
+      v = 8;
+    }
+    if (v === 8) {
+      // v9: jenis penilaian bertambah 'na' (nilai akhir dari guru mapel). SQLite tidak bisa mengubah CHECK, jadi tabel penilaian dibangun ulang.
+      // Kunci asing dimatikan selama proses supaya nilai dan CP yang terkait tidak ikut terhapus, lalu diperiksa lagi.
+      this.db.exec('PRAGMA foreign_keys=OFF');
+      try {
+        this.tx(() => {
+          this.db.exec(`CREATE TABLE penilaian_baru(
+  id TEXT PRIMARY KEY,
+  uid TEXT UNIQUE,
+  ajar_id TEXT NOT NULL REFERENCES ajar(id) ON DELETE CASCADE,
+  tgl TEXT NOT NULL CHECK(tgl ${DATE_CHECK}),
+  jenis TEXT NOT NULL CHECK(jenis IN ('fm','sm','st','sa','na')),
+  dibuat TEXT NOT NULL DEFAULT (datetime('now')));
+INSERT INTO penilaian_baru(id,uid,ajar_id,tgl,jenis,dibuat) SELECT id,uid,ajar_id,tgl,jenis,dibuat FROM penilaian;
+DROP TABLE penilaian;
+ALTER TABLE penilaian_baru RENAME TO penilaian;
+CREATE INDEX penilaian_ajar ON penilaian(ajar_id);`);
+          if (this.all('PRAGMA foreign_key_check').length) throw new Error('Migrasi database ke versi 9 dibatalkan: data tidak konsisten.');
+          this.db.exec('PRAGMA user_version=9');
+        });
+      } finally {
+        this.db.exec('PRAGMA foreign_keys=ON');
+      }
     }
   }
   tambahKolomCp(nama, tipe) {

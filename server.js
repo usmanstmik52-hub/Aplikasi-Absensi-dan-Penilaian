@@ -13,7 +13,7 @@ const { GoogleError, muatKonfig, TokenStore, Oauth, Drive, buatPkce } = require(
 const { SyncAkun } = require('./sync');
 
 const VERSI = require('./package.json').version;
-const JENIS = ['fm', 'sm', 'st', 'sa'];
+const JENIS = ['fm', 'sm', 'st', 'sa', 'na']; // na = nilai akhir dari guru mapel (dipakai wali kelas)
 const STATUS = ['H', 'S', 'I', 'A', 'B']; // Hadir, Sakit, Izin, Alfa, Bolos
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.json': 'application/json' };
 
