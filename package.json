@@ -1,7 +1,7 @@
 {
   "name": "penilaian-guru-mapel",
-  "productName": "Penilaian Guru Mapel",
-  "version": "1.0.2",
+  "productName": "Pilar Guru",
+  "version": "1.0.4",
   "description": "Aplikasi desktop penilaian, capaian pembelajaran, dan absensi untuk guru mata pelajaran",
   "main": "main.js",
   "private": true,
@@ -23,7 +23,7 @@
   },
   "build": {
     "appId": "id.sch.smkn5konsel.penilaianguru",
-    "productName": "Penilaian Guru Mapel",
+    "productName": "Pilar Guru",
     "files": [
       "main.js",
       "preload.js",
@@ -55,7 +55,8 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Pilar-Guru-Setup-${version}.${ext}"
     },
     "mac": {
       "target": "dmg",

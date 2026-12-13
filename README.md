@@ -1,4 +1,4 @@
-# Penilaian Guru Mapel
+# Pilar Guru
 
 Aplikasi desktop (Windows, bisa juga macOS/Linux) untuk guru mata pelajaran: absensi harian, penilaian per Capaian Pembelajaran (banyak CP per mapel), rekap nilai, deskripsi e-rapor otomatis, impor siswa dari Excel, dan cadangan ke Excel.
 
@@ -36,7 +36,7 @@ npm run selftest     # uji mandiri di dalam Electron
 ## Membuat installer
 
 ```bash
-npm run dist:win     # menghasilkan dist/Penilaian Guru Mapel Setup 1.0.0.exe
+npm run dist:win     # menghasilkan dist/Pilar-Guru-Setup-<versi>.exe
 ```
 
 Installer tidak ditandatangani (code signing), jadi Windows SmartScreen bisa menampilkan peringatan "Windows protected your PC". Klik **More info** lalu **Run anyway**.
@@ -103,7 +103,7 @@ Batas yang perlu diketahui: Google Drive tidak punya penguncian tulis, jadi bila
 
 ## Lokasi data dan cadangan
 
-Lokasi persisnya tertera di menu **Data & pengaturan** > **Cadangan data**. Di Windows biasanya `%APPDATA%\Penilaian Guru Mapel\data`:
+Lokasi persisnya tertera di menu **Data & pengaturan** > **Cadangan data**. Di Windows biasanya `%APPDATA%\Pilar Guru\data` (untuk yang sudah memakai versi lama: `%APPDATA%\Penilaian Guru Mapel\data`):
 
 - `penilaian.db` — database utama
 - `backup\` — salinan otomatis (saat aplikasi dibuka bila salinan terakhir lebih dari 12 jam, lalu tiap jam), serta otomatis sebelum pemulihan atau hapus semua. Disimpan 40 salinan terakhir.

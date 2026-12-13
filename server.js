@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Server lokal Penilaian Guru Mapel.
+ * Server lokal Pilar Guru.
  * - Semua perubahan data lewat API ini, divalidasi, dan ditulis ke SQLite dalam transaksi.
  * - Setiap respons perubahan membawa state terbaru dari database, sehingga tampilan selalu = isi database.
  */
@@ -585,7 +585,7 @@ function start(opts = {}) {
     ruang.delete(ws.id);
     try { ws.store.close(); } catch { /* sudah tertutup */ }
   }
-  const halamanBalik = (ok, pesan) => ({ __html: `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Penilaian Guru Mapel</title><body style="font-family:system-ui,sans-serif;background:#14100d;color:#f1ead7;display:grid;place-items:center;min-height:100vh;margin:0"><div style="max-width:420px;padding:32px;text-align:center"><div style="font-size:44px">${ok ? '&#10003;' : '&#10007;'}</div><h2 style="margin:8px 0">${ok ? 'Berhasil masuk' : 'Gagal masuk'}</h2><p style="color:#bdb7a5;line-height:1.6">${pesan.replace(/[<>&]/g, '')}</p></div></body></html>` });
+  const halamanBalik = (ok, pesan) => ({ __html: `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pilar Guru</title><body style="font-family:system-ui,sans-serif;background:#14100d;color:#f1ead7;display:grid;place-items:center;min-height:100vh;margin:0"><div style="max-width:420px;padding:32px;text-align:center"><div style="font-size:44px">${ok ? '&#10003;' : '&#10007;'}</div><h2 style="margin:8px 0">${ok ? 'Berhasil masuk' : 'Gagal masuk'}</h2><p style="color:#bdb7a5;line-height:1.6">${pesan.replace(/[<>&]/g, '')}</p></div></body></html>` });
 
   R('POST', '/api/google/mulai', ({ body: b }) => {
     if (!oauth) bad('Masuk dengan Google belum dikonfigurasi. Lihat README (bagian Masuk dengan Google).', 400);
@@ -601,7 +601,7 @@ function start(opts = {}) {
     if (query.get('error')) { p.galat = query.get('error') === 'access_denied' ? 'Masuk dibatalkan.' : 'Google menolak: ' + query.get('error'); return halamanBalik(false, p.galat); }
     try {
       p.hasil = await oauth.tukar(query.get('code') || '', p.verifier, redirectUri());
-      return halamanBalik(true, 'Kembali ke aplikasi Penilaian Guru Mapel. Halaman ini boleh ditutup.');
+      return halamanBalik(true, 'Kembali ke aplikasi Pilar Guru. Halaman ini boleh ditutup.');
     } catch (e) { p.galat = e.message; return halamanBalik(false, e.message); }
   });
   R('GET', '/api/google/tunggu', async ({ query, ctx }) => {
@@ -1124,7 +1124,7 @@ module.exports = { start, importState, getState };
 if (require.main === module) {
   const port = Number(process.env.PORT || 3210);
   start({ port }).then((srv) => {
-    console.log(`Penilaian Guru Mapel berjalan di ${srv.url}`);
+    console.log(`Pilar Guru berjalan di ${srv.url}`);
     console.log(`Database: ${srv.dbFile} (${srv.engine})`);
     if (srv.warning) console.warn('PERINGATAN: ' + srv.warning);
     const stop = () => srv.close().then(() => process.exit(0));

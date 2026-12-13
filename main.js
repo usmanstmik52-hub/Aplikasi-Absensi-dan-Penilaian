@@ -9,6 +9,15 @@ let srv = null;
 let win = null;
 let quitting = false;
 
+// Aplikasi ini dulu bernama "Penilaian Guru Mapel". Bila folder data lama sudah ada, tetap dipakai supaya data guru
+// tidak terlihat hilang setelah nama diganti menjadi Pilar Guru (folder bawaan Electron mengikuti nama aplikasi).
+if (!SELFTEST) {
+  try {
+    const lama = path.join(app.getPath('appData'), 'Penilaian Guru Mapel');
+    if (require('node:fs').existsSync(path.join(lama, 'data'))) app.setPath('userData', lama);
+  } catch { /* pakai folder bawaan */ }
+}
+
 if (!SELFTEST && !app.requestSingleInstanceLock()) {
   // Dua jendela yang menulis ke database sama bisa membingungkan, jadi hanya satu instans.
   app.quit();
@@ -46,7 +55,7 @@ if (!SELFTEST && !app.requestSingleInstanceLock()) {
 function createWindow() {
   Menu.setApplicationMenu(null);
   win = new BrowserWindow({
-    width: 1360, height: 860, minWidth: 980, minHeight: 600, backgroundColor: '#14100d', title: 'Penilaian Guru Mapel', show: false,
+    width: 1360, height: 860, minWidth: 980, minHeight: 600, backgroundColor: '#14100d', title: 'Pilar Guru', show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
   win.once('ready-to-show', () => win.show());
