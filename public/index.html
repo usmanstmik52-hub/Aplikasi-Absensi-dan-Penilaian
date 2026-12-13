@@ -3,6 +3,7 @@
 <!-- Architected & Developed by Usman, S.Kom, Gr. -->
 <meta name="author" content="Usman, S.Kom, Gr.">
 <title>Pilar Guru</title>
+<link rel="icon" type="image/png" href="/app-icon.png">
 <script>window.__TEMA=/*TEMA_AWAL*/null;(function(){try{var D=window.__TEMA,t=D&&D.tema;if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(x){document.documentElement.setAttribute('data-theme','light')}})()</script>
 <script>
 /* ===== model tampilan (palet) ===== */
@@ -69,7 +70,7 @@ palApply()})();
 *{box-sizing:border-box}body{margin:0;font:14px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:#14100d;display:flex;height:100vh;overflow:hidden}
 body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(40% 40% at 78% 18%,rgba(var(--pri-rgb),.45),transparent 70%),radial-gradient(38% 38% at 18% 82%,rgba(var(--gold-rgb),.3),transparent 70%)}
 aside{width:236px;flex-shrink:0;padding:16px 12px;background:rgba(10,10,12,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-right:1px solid rgba(var(--gold-rgb),.28);color:#d9d5c9;overflow:auto}
-.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 18px;color:#fff;font-weight:700}.brand i{font-style:normal;width:38px;height:38px;flex-shrink:0;border-radius:9px;display:grid;place-items:center;color:#17130a;font-size:14px;background:linear-gradient(135deg,var(--gold2),var(--gold3))}.brand small{display:block;font-weight:400;font-size:11.5px;color:#9d9684}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 18px;color:#fff;font-weight:700}.brand i{font-style:normal;width:44px;height:44px;flex-shrink:0;border-radius:9px;display:grid;place-items:center;color:#17130a;font-size:14px;background:linear-gradient(135deg,var(--gold2),var(--gold3))}.brand small{display:block;font-weight:400;font-size:11.5px;color:#9d9684}
 aside a{display:block;padding:9px 12px;border-radius:8px;cursor:pointer;margin-bottom:2px;transition:.18s}aside a:hover{background:#ffffff14}aside a.on{background:linear-gradient(90deg,var(--pri),rgba(var(--pri-rgb),.5));color:#fff;font-weight:600;box-shadow:inset 3px 0 var(--gold)}
 .wrap{flex:1;min-width:0;display:flex;flex-direction:column}
 header{padding:14px 30px;background:rgba(10,10,12,.55);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid rgba(var(--gold-rgb),.55);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -181,7 +182,9 @@ html[data-pal=porselen] #lg .gold{background:linear-gradient(135deg,#2a52f0,#143
 #lg .mdl{position:relative;display:grid;place-items:center;margin:0 auto;width:176px;height:176px}
 #lg .mdl .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,var(--lg3),var(--lg2),var(--lg1),var(--lg4),var(--lg3),var(--lg2),var(--lg3));animation:lgspin 18s linear infinite;box-shadow:0 0 70px rgba(var(--lg-rgb),.3),0 0 0 1px rgba(var(--lgh-rgb),.25)}
 #lg .mdl .core{position:relative;width:calc(100% - 14px);height:calc(100% - 14px);border-radius:50%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 35% 30%,var(--lgc1),var(--lgc2));box-shadow:inset 0 0 0 2px rgba(0,0,0,.65),inset 0 8px 20px rgba(255,255,255,.05)}
-#lg .mdl .core img{width:78%;height:78%;object-fit:contain}#lg .mdl .core span{font:600 56px "Palatino Linotype",Palatino,Georgia,serif;color:var(--lg2);letter-spacing:.02em}
+#lg .mdl .core img{width:78%;height:78%;object-fit:contain}
+.mdl .core img.app,.logo-prev img.app{width:97%!important;height:97%!important}
+.mdl .core:has(img.app),.logo-prev:has(img.app){background:#000!important}#lg .mdl .core span{font:600 56px "Palatino Linotype",Palatino,Georgia,serif;color:var(--lg2);letter-spacing:.02em}
 #lg .mdl.sm{width:88px;height:88px}#lg .mdl.sm .core span{font-size:30px}
 #lg .lg-mini{display:none;margin-bottom:22px}
 #lg .lg-form{display:grid;place-items:center;padding:40px 28px;position:relative}
@@ -578,14 +581,14 @@ function deskripsiCard(a){return `<div class="card"><h3 style="margin-bottom:10p
  <div class="tw"><table><tr><th>No</th><th>Nama</th><th>Nilai</th><th>S</th><th>I</th><th>A</th><th>B</th><th>Deskripsi gabungan</th><th></th>${mp(a).cp.map((c,j)=>`<th>${e(c.kode||('CP '+(j+1)))}<br><small style="font-weight:400">${e(c.nama||'')}</small></th>`).join('')}</tr>${sis(a.kelas).map((s,i)=>{const r=calc(a.id,s.id),cr=cpRows(a.id,s.id);return `<tr><td>${i+1}</td><td>${e(s.nama)}</td><td>${fm(r.fin)}</td><td>${r.abs.S}</td><td>${r.abs.I}</td><td>${r.abs.A}</td><td>${r.abs.B}</td><td class="ds" onclick="cd('${s.id}')">${e(r.desc)}</td><td><button class="g d" style="box-shadow:none" onclick="cd('${s.id}')">Salin</button></td>${cr.map(x=>`<td class="ds" title="Klik untuk menyalin" onclick="copyCell('${s.id}','${x.c.id}')">${e(x.text)}</td>`).join('')}</tr>`}).join('')}</table></div></div>`+cpCard(a)}
 /* ===== navigasi HP: laci menu dan bilah bawah ===== */
 const NAVI={dash:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',absen:'M9 12l2 2 4-4M12 3a9 9 0 100 18 9 9 0 000-18',catat:'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4',rekap:'M4 5h16v14H4zM4 10h16M10 5v14',wdash:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',whadir:'M4 6h16v14H4zM8 3v4M16 3v4M9 14l2 2 4-4',wcatat:'M5 4h14v12H9l-4 4V4zM8 9h8M8 12h5',wnilai:'M5 20V10M12 20V4M19 20v-7',menu:'M4 7h16M4 12h16M4 17h16'};
-const NAVQ={mapel:[['dash','Beranda'],['absen','Absensi'],['catat','Nilai'],['rekap','Rekap']],wali:[['wdash','Wali kelas'],['whadir','Hadir'],['wcatat','Catatan'],['wnilai','Nilai']]};
+const NAVQ={mapel:[['dash','Beranda'],['absen','Absensi'],['catat','Nilai'],['rekap','Rekap']],wali:[['wdash','Wali kelas'],['whadir','Hadir'],['wcatat','Catatan'],['wnilai','Leger']]};
 const navIc=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${NAVI[k]}"/></svg>`;
 function navToggle(v){const b=document.body;b.classList.toggle('nav-open',typeof v==='boolean'?v:!b.classList.contains('nav-open'))}
 function btmRender(){const el=document.getElementById('btm');if(!el)return;
  el.innerHTML=NAVQ[MODE].map(([k,l])=>`<button type="button" class="${k===page?'on':''}" onclick="go('${k}')" aria-label="${l}">${navIc(k)}<span>${l}</span></button>`).join('')+`<button type="button" onclick="navToggle()" aria-label="Menu lengkap">${navIc('menu')}<span>Menu</span></button>`}
 /* ===== mode wali kelas ===== */
 let MODE='mapel';
-const MW=[['wdash','Wali kelas','Ringkasan kelas yang Anda walikan pada tahun ajaran ini.'],['whadir','Ketidakhadiran','Jumlah sakit, izin, dan alpa tiap siswa pada semester yang dipilih, untuk diisi di rapor.'],['wcatat','Catatan wali kelas','Catatan untuk setiap siswa pada semester yang dipilih, untuk diisi di rapor.'],['wnilai','Nilai & peringkat kelas','Nilai mapel yang Anda ajar di kelas wali, peringkat kelas, dan ketidakhadiran.'],['wnaik','Kenaikan kelas','Naik kelas, tinggal kelas, atau lulus di akhir tahun ajaran. Nilai tahun-tahun sebelumnya tetap utuh.'],['atur','Data & pengaturan','Kelas, mapel, siswa (impor Excel), bobot, KKM, dan cadangan data.']];
+const MW=[['wdash','Wali kelas','Ringkasan kelas yang Anda walikan pada tahun ajaran ini.'],['whadir','Ketidakhadiran','Jumlah sakit, izin, dan alpa tiap siswa pada semester yang dipilih, untuk diisi di rapor.'],['wcatat','Catatan wali kelas','Catatan untuk setiap siswa pada semester yang dipilih, untuk diisi di rapor.'],['wnilai','Leger kelas','Leger nilai mapel yang Anda ajar di kelas wali: nilai akhir, rata-rata, peringkat, dan ketidakhadiran. Bisa diekspor ke Excel.'],['wnaik','Kenaikan kelas','Naik kelas, tinggal kelas, atau lulus di akhir tahun ajaran. Nilai tahun-tahun sebelumnya tetap utuh.'],['atur','Data & pengaturan','Kelas, mapel, siswa (impor Excel), bobot, KKM, dan cadangan data.']];
 const MENU=()=>MODE==='wali'?MW:M;
 async function setMode(m){if(m===MODE)return;
  if(MB.dirty){if(!await ask('Angka kehadiran manual belum disimpan dan akan dibuang. Lanjutkan?'))return;MB.dirty=false}
@@ -608,7 +611,7 @@ const wRata=(k,s)=>{const v=S.ajar.filter(a=>a.kelas===k).map(a=>calc(a.id,s.id)
 function wdashHtml(){const k=WK();if(!k)return wPick();const ss=sis(k),R=ss.map(s=>wrOf(s.id)),sum=c=>R.reduce((a,r)=>a+(r[c]||0),0),cat=R.filter(r=>r.catatan).length,ra=ss.map(s=>wRata(k,s)),nb=ra.filter(f=>f!=null&&f<S.kkm).length,nv=ra.filter(f=>f!=null);
  const kpi=(l,v,s)=>`<div class="kpi"><small>${l}</small><b>${v}</b><span>${s}</span></div>`;
  return wHead(k)+`<div class="kpis">${kpi('Siswa',ss.length,'di kelas '+e(knm(k)))}${kpi('Ketidakhadiran',sum('S')+sum('I')+sum('A'),`Sakit ${sum('S')} \u00b7 Izin ${sum('I')} \u00b7 Alpa ${sum('A')}`)}${kpi('Catatan terisi',cat+' / '+ss.length,cat<ss.length?'masih ada yang kosong':'lengkap')}${kpi('Rata-rata kelas',nv.length?r1(mean(nv)):'-',nb?nb+' siswa di bawah KKM '+S.kkm:'KKM '+S.kkm)}</div>
- <div class="card"><div class="row"><button onclick="go('whadir')">Isi ketidakhadiran</button><button onclick="go('wcatat')">Isi catatan wali kelas</button><button class="g" onclick="go('wnilai')">Nilai &amp; peringkat</button><button class="g" onclick="go('wnaik')">Kenaikan kelas</button></div><p class="hint" style="margin:10px 0 0">Nilai yang tampil hanya dari mapel yang Anda ajar sendiri di kelas ini.</p></div>`+wPick()}
+ <div class="card"><div class="row"><button onclick="go('whadir')">Isi ketidakhadiran</button><button onclick="go('wcatat')">Isi catatan wali kelas</button><button class="g" onclick="go('wnilai')">Leger kelas</button><button class="g" onclick="go('wnaik')">Kenaikan kelas</button></div><p class="hint" style="margin:10px 0 0">Nilai yang tampil hanya dari mapel yang Anda ajar sendiri di kelas ini.</p></div>`+wPick()}
 
 function wSum(){const T=document.getElementById('wht');if(!T)return;const t={S:0,I:0,A:0,P:0,B:0};T.querySelectorAll('tr[data-s]').forEach(tr=>{let r=0;tr.querySelectorAll('input').forEach(i=>{const n=+i.value||0;t[i.dataset.c]+=n;if(!'PB'.includes(i.dataset.c))r+=n});tr.querySelector('.wt').textContent=r});
  ['S','I','A','B','P'].forEach(c=>{const x=document.getElementById('ws'+c);if(x)x.textContent=t[c]});const g=document.getElementById('wsT');if(g)g.textContent=t.S+t.I+t.A}
@@ -654,7 +657,7 @@ function wcatatHtml(){return wGate((k,ss)=>`<div class="card"><p class="hint">Ca
 function wnilaiHtml(){return wGate((k,ss)=>{const aj=S.ajar.filter(a=>a.kelas===k);if(!aj.length)return '<div class="card"><div class="empty">Anda belum mengajar mapel apa pun di kelas ini. Tambahkan di Data &amp; pengaturan.</div></div>';
  const rows=urut(ss.map(s=>{const rs=aj.map(x=>({x,r:calc(x.id,s.id)})),v=rs.map(y=>y.r.fin).filter(f=>f!=null);return{s,rs,w:wrOf(s.id),v:v.length?r1(mean(v)):null}}));
  const th=['Peringkat','Nama',...aj.map(x=>e(mp(x).nama)),'Rata-rata','Sakit','Izin','Alpa','Ketuntasan','Keterangan pengurangan'];
- return `<div class="card"><p class="hint" style="margin:0">${perTxt()}. Hanya mapel yang Anda ajar di kelas ini. Diurutkan dari rata-rata nilai akhir tertinggi; nilai sama mendapat peringkat sama. Ketidakhadiran diambil dari menu Ketidakhadiran. KKM ${S.kkm}.</p></div><div class="card">${rows.length?`<div class="tw"><table><tr>${th.map(t=>`<th>${t}</th>`).join('')}</tr>${rows.map(x=>`<tr><td>${x.no}</td><td>${e(x.s.nama)}</td>${x.rs.map(y=>`<td>${fm(y.r.fin)}</td>`).join('')}<td><b>${fm(x.v)}</b></td><td>${x.w.S}</td><td>${x.w.I}</td><td>${x.w.A}</td><td>${wStatus(x.v)}</td><td><div style="min-width:260px">${x.rs.filter(y=>y.r.pot).map(y=>`<div><b>${e(mp(y.x).nama)}</b>: ${ketPot(y.r)}</div>`).join('')||(x.v==null?'Belum ada nilai':'Tidak ada pengurangan')}</div></td></tr>`).join('')}</table></div>`:'<div class="empty">Belum ada siswa.</div>'}</div>`})}
+ return `<div class="card"><p class="hint" style="margin:0">${perTxt()}. Hanya mapel yang Anda ajar di kelas ini. Diurutkan dari rata-rata nilai akhir tertinggi; nilai sama mendapat peringkat sama. Ketidakhadiran diambil dari menu Ketidakhadiran. KKM ${S.kkm}.</p>${rows.length?`<div class="row" style="margin:10px 0 0"><button onclick="expLeger()">Ekspor Leger ke Excel</button></div>`:''}</div><div class="card">${rows.length?`<div class="tw"><table><tr>${th.map(t=>`<th>${t}</th>`).join('')}</tr>${rows.map(x=>`<tr><td>${x.no}</td><td>${e(x.s.nama)}</td>${x.rs.map(y=>`<td>${fm(y.r.fin)}</td>`).join('')}<td><b>${fm(x.v)}</b></td><td>${x.w.S}</td><td>${x.w.I}</td><td>${x.w.A}</td><td>${wStatus(x.v)}</td><td><div style="min-width:260px">${x.rs.filter(y=>y.r.pot).map(y=>`<div><b>${e(mp(y.x).nama)}</b>: ${ketPot(y.r)}</div>`).join('')||(x.v==null?'Belum ada nilai':'Tidak ada pengurangan')}</div></td></tr>`).join('')}</table></div>`:'<div class="empty">Belum ada siswa.</div>'}</div>`})}
 
 let WN={};
 const wnGet=sid=>WN[sid]||{aksi:'naik',kelas:''};
@@ -711,7 +714,7 @@ rank:()=>rankHtml(),wdash:wdashHtml,whadir:whadirHtml,wcatat:wcatatHtml,wnilai:w
 atur:()=>{if(!S.kelas.find(k=>k.id===ak))ak=S.kelas[0]?.id||'';const f=(i,l,v,t='text')=>`<label>${l}<input id="${i}" type="${t}" ${t==='number'?'step="any" min="0" max="100"':''} value="${e(v)}"></label>`,tot=Object.values(S.bobot).reduce((p,q)=>p+q,0),I=INFO||{};
  return `<div class="card"><h3 style="margin-bottom:6px">Tema tampilan</h3><p class="hint">Pilihan tema tersimpan di database dan dipakai setiap kali aplikasi dibuka, sampai Anda mengubahnya lagi di sini.</p><div id="temaBox">${temaHtml()}</div></div>
  <div class="card"><h3 style="margin-bottom:6px">Logo &amp; identitas</h3><p class="hint">Logo tampil besar di halaman masuk dan di menu samping. Paling bagus berupa gambar persegi atau bulat (PNG berlatar transparan). Ukurannya disesuaikan otomatis.</p>
- <div class="row" style="align-items:center"><div class="logo-prev">${PUB.logo?`<img src="${e(PUB.logo)}" alt="Logo">`:'<span>PS</span>'}</div><label style="flex:1;min-width:240px">Nama sekolah / instansi (tampil di halaman masuk)<input id="sk" maxlength="80" value="${e(PUB.sekolah)}" placeholder="mis. SMKN 5 Konawe Selatan" onkeydown="if(event.key==='Enter')simpanSekolah()"></label></div>
+ <div class="row" style="align-items:center"><div class="logo-prev">${PUB.logo?`<img src="${e(PUB.logo)}" alt="Logo">`:`<img class="app" src="/app-icon.png" alt="Pilar Guru">`}</div><label style="flex:1;min-width:240px">Nama sekolah / instansi (tampil di halaman masuk)<input id="sk" maxlength="80" value="${e(PUB.sekolah)}" placeholder="mis. SMKN 5 Konawe Selatan" onkeydown="if(event.key==='Enter')simpanSekolah()"></label></div>
  <div class="row"><label style="flex:1;min-width:240px">Nama guru (tampil di menu samping)<input id="gr" maxlength="80" value="${e(PUB.guru)}" placeholder="mis. Usman, S.Kom." onkeydown="if(event.key==='Enter')simpanSekolah()"></label></div>
  <div class="row"><button onclick="$('#logoFile').click()">${PUB.logo?'Ganti logo':'Unggah logo'}</button><button class="g" onclick="simpanSekolah()">Simpan nama</button>${PUB.logo?'<button class="d" onclick="hapusLogo()">Hapus logo</button>':''}</div></div>
  ${PUB.jenis==='google'?gCard():`<div class="card"><h3 style="margin-bottom:6px">Keamanan akun</h3><p class="hint">Masuk sebagai <b>${e(PUB.nama||'-')}</b>. Aplikasi meminta masuk setiap kali dibuka. Kata sandi disimpan terenkripsi (tidak bisa dibaca kembali).</p>
@@ -734,7 +737,7 @@ atur:()=>{if(!S.kelas.find(k=>k.id===ak))ak=S.kelas[0]?.id||'';const f=(i,l,v,t=
  <div class="card"><h3 style="margin-bottom:6px">Tentang aplikasi</h3><p style="margin:0">${e(CREDIT)}</p><p class="hint" style="margin:4px 0 0">\u00a9 ${new Date().getFullYear()} Hak cipta dilindungi.</p></div>
  <div class="card"><h3 style="margin-bottom:6px">Zona hati-hati</h3><p class="hint">Menghapus semua data mengosongkan database. Salinan database dibuat otomatis lebih dulu.</p><div class="row"><button class="g" onclick="demo()">Muat data contoh (hanya jika kosong)</button><button class="d" onclick="resetD()">Hapus semua data</button></div></div>`}};
 function render(){if(!S)return;applyTema(document.documentElement.getAttribute('data-theme')||'light');if(!MENU().some(x=>x[0]===page))page=MODE==='wali'?'wdash':'dash';if(!S.ajar.find(a=>a.id===CUR))CUR=S.ajar[0]?.id||'';
- $('#nav').innerHTML=`<div class="brand"><i class="${PUB.logo?'has':''}">${PUB.logo?`<img src="${e(PUB.logo)}" alt="">`:'PG'}</i><div class="bn">Pilar Guru<small>${e(PUB.sekolah||(MODE==='wali'?'Mode wali kelas':'Mode guru mapel'))}</small></div></div>`+`<div class="msw"><button class="${MODE==='mapel'?'on':''}" onclick="setMode('mapel')">Guru mapel</button><button class="${MODE==='wali'?'on':''}" onclick="setMode('wali')">Wali kelas</button></div>`+MENU().map(([k,l])=>`<a class="${k===page?'on':''}" onclick="go('${k}')">${l.replace('&','&amp;')}</a>`).join('')+`<div class="usr">${MODE==='wali'?'Wali kelas':PUB.guru?'Guru mapel':'Masuk sebagai'}<b>${e(PUB.guru||PUB.nama||'-')}</b>${PUB.guru?`<small>Akun: ${e(PUB.nama||'-')}</small>`:''}<a onclick="keluar()">Keluar</a></div>`;
+ $('#nav').innerHTML=`<div class="brand"><i class="has">${PUB.logo?`<img src="${e(PUB.logo)}" alt="">`:`<img src="/app-icon.png" alt="Pilar Guru">`}</i><div class="bn">Pilar Guru<small>${e(PUB.sekolah||(MODE==='wali'?'Mode wali kelas':'Mode guru mapel'))}</small></div></div>`+`<div class="msw"><button class="${MODE==='mapel'?'on':''}" onclick="setMode('mapel')">Guru mapel</button><button class="${MODE==='wali'?'on':''}" onclick="setMode('wali')">Wali kelas</button></div>`+MENU().map(([k,l])=>`<a class="${k===page?'on':''}" onclick="go('${k}')">${l.replace('&','&amp;')}</a>`).join('')+`<div class="usr">${MODE==='wali'?'Wali kelas':PUB.guru?'Guru mapel':'Masuk sebagai'}<b>${e(PUB.guru||PUB.nama||'-')}</b>${PUB.guru?`<small>Akun: ${e(PUB.nama||'-')}</small>`:''}<a onclick="keluar()">Keluar</a></div>`;
  btmRender();const m=MENU().find(x=>x[0]===page);$('#ht').textContent=m[1];$('#hs').textContent=m[2];$('#hb').innerHTML=perSel();const keep=MB.dirty&&page==='absen'&&document.getElementById('mbt')?mbGet():null;$('#app').innerHTML=(PK!==prd(today()).k&&page!=='atur'?`<div class="note">Anda sedang membuka <b>${perTxt()}</b>, bukan semester yang sedang berjalan.</div>`:'')+P[page]();if(page==='whadir')wSum();if(page==='absen'){sumAb();if(keep)keep.forEach(r=>{const tr=document.querySelector(`#mbt tr[data-s="${r.siswa}"]`);if(tr)tr.querySelectorAll('.mi').forEach(i=>{i.value=r[i.dataset.k]||''})});mbIn(true)}}
 async function go(p){if(MB.dirty){if(!await ask('Angka kehadiran manual belum disimpan dan akan dibuang. Lanjutkan?'))return;MB.dirty=false}try{await flushAb();await flushCP()}catch(x){return toast(x.message,5000,true)}page=p;navToggle(false);render();$('main').scrollTop=0}
 async function goAj(id,p){CUR=id;AB.key='';resetForm();await go(p)}
@@ -861,6 +864,101 @@ function xlsx(sheets){const O='http://schemas.openxmlformats.org/',ns=O+'spreads
  ['xl/_rels/workbook.xml.rels',XH+`<Relationships xmlns="${O}package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${rel}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${n+1}" Type="${rel}/styles" Target="styles.xml"/></Relationships>`],
  ['xl/styles.xml',XH+`<styleSheet xmlns="${ns}"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="7"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="15"/><color rgb="FF3B2F1A"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF6B6350"/><name val="Calibri"/></font><font><i/><sz val="9.5"/><color rgb="FF4A3B1E"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FF4A3B1E"/><name val="Calibri"/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3D98B"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF4A3B1E"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFAF5E6"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7ECD0"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${bd}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
  ...sheets.map((s,i)=>['xl/worksheets/sheet'+(i+1)+'.xml',sheetXml(s)])])}
+/* ===== Leger kelas: Excel rapi dengan rumus (jumlah, rata-rata, peringkat, ketuntasan dihitung otomatis) ===== */
+function legerXlsx(d){
+ const nm=d.mapel.length,n=d.rows.length,cJ=3+nm,cR=cJ+1,cP=cJ+2,cS=cJ+3,cI=cJ+4,cA=cJ+5,cT=cJ+6,nc=cT+1,last=colL(nc-1);
+ const HR=9,R0=10,R1=R0+n-1,KR=6,KK='$C$'+KR;
+ const fonts=[],fills=[],borders=[],xfs=[],reg=(a,o)=>{const k=JSON.stringify(o);let i=a.findIndex(z=>z.k===k);if(i<0)i=a.push({k,o})-1;return i};
+ fonts.push({k:'d',o:{}});fills.push({k:'0',o:null},{k:'1',o:'gray'});borders.push({k:'0',o:0});
+ const NF={g:0,i:1,d:164,z:165};
+ const st=(o={})=>{const f=reg(fonts,{b:o.b||0,i:o.i||0,u:o.u||0,sz:o.sz||11,col:o.col||'2B2118'}),fl=o.fill?reg(fills,o.fill):0,bd=o.bd?reg(borders,o.bd):0;
+  return reg(xfs,{n:NF[o.nf||'g'],f,fl,bd,h:o.h||'',v:o.v||'center',w:o.w?1:0})};
+ st({h:'left'});
+ const BC='D9CFB4',GOLD='E8C872',DARK='2B2118',ZEB='FBF7EC';
+ const sTitle=st({b:1,sz:18,h:'center'}),sSek=st({b:1,sz:13,h:'center',col:'6B5A2E'}),sPer=st({sz:11.5,h:'center',col:'4A3B1E'});
+ const sLab=st({b:1,h:'left',col:'4A3B1E'}),sVal=st({h:'left'}),sKkm=st({b:1,h:'center',fill:'FFF2A8',bd:1,nf:'i'}),sNote=st({i:1,sz:9.5,h:'left',col:'6B6350',w:1,v:'top'});
+ const sGrp=st({b:1,sz:10,h:'center',fill:GOLD,bd:1,col:DARK}),sHead=st({b:1,h:'center',fill:DARK,bd:1,col:'FFFFFF',w:1});
+ const body=z=>{const fill=z?ZEB:'';return{no:st({h:'center',bd:1,fill}),tx:st({h:'left',bd:1,fill}),nama:st({h:'left',bd:1,fill}),nl:st({h:'center',bd:1,fill,nf:'i'}),dc:st({h:'center',bd:1,fill,nf:'d',b:1}),rk:st({h:'center',bd:1,fill,nf:'i',b:1}),ab:st({h:'center',bd:1,fill,nf:'z'}),ket:st({h:'center',bd:1,fill})}};
+ const B=[body(0),body(1)];
+ const sSig=st({h:'center',col:'3B2F1A'}),sSigN=st({b:1,u:1,h:'center',col:'3B2F1A'}),sCap=st({b:1,h:'left',col:'4A3B1E'});
+ // nilai dan rumus (nilai tersimpan ikut ditulis supaya terbaca di aplikasi lain yang tidak menghitung ulang)
+ const vals=d.rows.map(r=>r.n.filter(x=>x!=null&&isFinite(x)).map(Number));
+ const rata=vals.map(v=>v.length?Math.round(v.reduce((p,q)=>p+q,0)/v.length*10)/10:null);
+ const rank=rata.map(v=>v==null?null:1+rata.filter(z=>z!=null&&z>v).length);
+ const ix=(r,c)=>colL(c)+r,esc=xe;
+ const cell=(r,c,s,v,f,tstr)=>{const ref=ix(r,c),sa=s?` s="${s}"`:'';
+  if(f!=null)return `<c r="${ref}"${sa}${tstr?' t="str"':''}><f>${esc(f)}</f><v>${v==null?'':tstr?esc(v):v}</v></c>`;
+  if(v==null||v==='')return s?`<c r="${ref}"${sa}/>`:'';
+  return typeof v==='number'?`<c r="${ref}"${sa}><v>${v}</v></c>`:`<c r="${ref}"${sa} t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`};
+ const rows={},ht={},merges=[],put=(r,c,x)=>{(rows[r]=rows[r]||{})[c]=x},mrg=(r,c1,c2,r2)=>merges.push(`${ix(r,c1)}:${ix(r2||r,c2)}`);
+ const fill=(r,c1,c2,s)=>{for(let c=c1;c<=c2;c++)if(!(rows[r]&&rows[r][c]))put(r,c,cell(r,c,s,null))};
+ put(1,0,cell(1,0,sTitle,'LEGER NILAI KELAS'));mrg(1,0,nc-1);ht[1]=32;
+ put(2,0,cell(2,0,sSek,d.sekolah||''));mrg(2,0,nc-1);ht[2]=20;
+ put(3,0,cell(3,0,sPer,d.kelas+'  \u00b7  '+d.periode));mrg(3,0,nc-1);ht[3]=20;ht[4]=8;
+ put(5,0,cell(5,0,sLab,'Wali kelas'));mrg(5,0,1);put(5,2,cell(5,2,sVal,d.wali||''));ht[5]=19;
+ put(KR,0,cell(KR,0,sLab,'KKM'));mrg(KR,0,1);put(KR,2,cell(KR,2,sKkm,Number(d.kkm)||0));
+ put(KR,3,cell(KR,3,sNote,'Ubah angka KKM di kolom ini; warna merah dan ketuntasan menyesuaikan otomatis.'));mrg(KR,3,nc-1);ht[KR]=19;ht[7]=8;
+ // judul kelompok kolom dan judul kolom
+ const G=(a,b,t)=>{put(8,a,cell(8,a,sGrp,t));fill(8,a,b,sGrp);if(b>a)mrg(8,a,b)};
+ G(0,2,'IDENTITAS SISWA');G(3,cJ-1,'NILAI AKHIR PER MAPEL');G(cJ,cP,'REKAPITULASI');G(cS,cA,'KETIDAKHADIRAN (HARI)');G(cT,cT,'KETERANGAN');ht[8]=22;
+ ['No','NISN','Nama Siswa',...d.mapel,'Jumlah','Rata-rata','Peringkat','Sakit','Izin','Alpa','Ketuntasan'].forEach((t,c)=>put(HR,c,cell(HR,c,sHead,t)));ht[HR]=38;
+ const rng=r=>`${ix(r,3)}:${ix(r,cJ-1)}`;
+ d.rows.forEach((x,i)=>{const r=R0+i,b=B[i%2],v=vals[i],jum=v.length?v.reduce((p,q)=>p+q,0):null;
+  put(r,0,cell(r,0,b.no,i+1));put(r,1,cell(r,1,b.tx,x.nisn||''));put(r,2,cell(r,2,b.nama,x.nama));
+  x.n.forEach((z,j)=>put(r,3+j,cell(r,3+j,b.nl,z==null?null:Number(z))));
+  put(r,cJ,cell(r,cJ,b.nl,jum,`IF(COUNT(${rng(r)})=0,"",SUM(${rng(r)}))`));
+  put(r,cR,cell(r,cR,b.dc,rata[i],`IF(COUNT(${rng(r)})=0,"",ROUND(AVERAGE(${rng(r)}),1))`));
+  put(r,cP,cell(r,cP,b.rk,rank[i],`IF(${ix(r,cR)}="","",RANK(${ix(r,cR)},${'$'+colL(cR)+'$'+R0}:${'$'+colL(cR)+'$'+R1},0))`));
+  put(r,cS,cell(r,cS,b.ab,Number(x.S)||0));put(r,cI,cell(r,cI,b.ab,Number(x.I)||0));put(r,cA,cell(r,cA,b.ab,Number(x.A)||0));
+  const kt=rata[i]==null?'':rata[i]>=d.kkm?'Tuntas':'Belum tuntas';
+  put(r,cT,cell(r,cT,b.ket,kt,`IF(${ix(r,cR)}="","",IF(${ix(r,cR)}>=${KK},"Tuntas","Belum tuntas"))`,true));ht[r]=20});
+ // keterangan dan tanda tangan
+ let r=R1+2;put(r,0,cell(r,0,sCap,'Keterangan'));
+ ['Peringkat dihitung otomatis dari rata-rata nilai akhir semua mapel; nilai rata-rata yang sama mendapat peringkat yang sama.','Nilai di bawah KKM ditandai merah. Mengubah nilai atau KKM di lembar ini akan memperbarui jumlah, rata-rata, peringkat, dan ketuntasan.','Mapel yang tampil hanya mapel yang Anda ajar dan daftarkan di kelas wali ini.'].forEach((t,i)=>{put(r+1+i,0,cell(r+1+i,0,sNote,t));mrg(r+1+i,0,nc-1);ht[r+1+i]=16});
+ const sg=r+6,tgl=d.cetak||'';
+ put(sg,cP-1,cell(sg,cP-1,sSig,tgl));mrg(sg,cP-1,nc-1);
+ put(sg+1,0,cell(sg+1,0,sSig,'Mengetahui,'));mrg(sg+1,0,2);put(sg+1,cP-1,cell(sg+1,cP-1,sSig,'Wali Kelas,'));mrg(sg+1,cP-1,nc-1);
+ put(sg+2,0,cell(sg+2,0,sSig,'Kepala Sekolah,'));mrg(sg+2,0,2);
+ const sn=sg+6;put(sn,0,cell(sn,0,sSigN,'(                                        )'));mrg(sn,0,2);put(sn,cP-1,cell(sn,cP-1,sSigN,d.wali||'(                                        )'));mrg(sn,cP-1,nc-1);
+ const lastRow=sn;
+ // lembar
+ const cw=[5,14,30,...d.mapel.map(t=>Math.min(18,Math.max(12,Math.ceil(String(t).length*.8)))),9,10,10,7.5,7.5,7.5,15];
+ let x=XH+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+  +`<sheetViews><sheetView workbookViewId="0" tabSelected="1" showGridLines="0"><pane xSplit="3" ySplit="${HR}" topLeftCell="D${R0}" activePane="bottomRight" state="frozen"/><selection pane="topRight"/><selection pane="bottomLeft"/><selection pane="bottomRight" activeCell="D${R0}" sqref="D${R0}"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>`
+  +cw.map((w,j)=>`<col min="${j+1}" max="${j+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>';
+ for(let q=1;q<=lastRow;q++){const rc=rows[q],h=ht[q];if(!rc&&!h)continue;x+=`<row r="${q}"${h?` ht="${h}" customHeight="1"`:''}>`+Object.keys(rc||{}).map(Number).sort((a,b)=>a-b).map(c=>rc[c]).join('')+'</row>'}
+ x+=`</sheetData><autoFilter ref="A${HR}:${last}${R1}"/><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`;
+ let pr=1;const cf=(sq,fm,dx)=>`<conditionalFormatting sqref="${sq}"><cfRule type="expression" dxfId="${dx}" priority="${pr++}"><formula>${esc(fm)}</formula></cfRule></conditionalFormatting>`;
+ const nl1=ix(R0,3),nl2=ix(R1,cJ-1),rk=ix(R0,cP),rR=ix(R0,cR);
+ x+=cf(`${nl1}:${nl2}`,`AND(ISNUMBER(${nl1}),${nl1}<${KK})`,0)+cf(`${rR}:${ix(R1,cR)}`,`AND(ISNUMBER(${rR}),${rR}<${KK})`,0)
+  +[1,2,3].map(k=>cf(`${rk}:${ix(R1,cP)}`,`AND(ISNUMBER(${rk}),${rk}=${k})`,k)).join('')
+  +cf(`${ix(R0,cT)}:${ix(R1,cT)}`,`${ix(R0,cT)}="Tuntas"`,4)+cf(`${ix(R0,cT)}:${ix(R1,cT)}`,`${ix(R0,cT)}="Belum tuntas"`,5);
+ x+='<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;LPilar Guru&amp;CLeger Kelas&amp;RHalaman &amp;P dari &amp;N</oddFooter></headerFooter></worksheet>';
+ // gaya
+ const fx=({b,i,u,sz,col})=>`<font>${b?'<b/>':''}${i?'<i/>':''}${u?'<u/>':''}<sz val="${sz}"/><color rgb="FF${col}"/><name val="Calibri"/></font>`;
+ const fl=o=>o==null?'<fill><patternFill patternType="none"/></fill>':o==='gray'?'<fill><patternFill patternType="gray125"/></fill>':`<fill><patternFill patternType="solid"><fgColor rgb="FF${o}"/><bgColor indexed="64"/></patternFill></fill>`;
+ const bd1=`<border><left style="thin"><color rgb="FF${BC}"/></left><right style="thin"><color rgb="FF${BC}"/></right><top style="thin"><color rgb="FF${BC}"/></top><bottom style="thin"><color rgb="FF${BC}"/></bottom><diagonal/></border>`;
+ const xf=o=>`<xf numFmtId="${o.n}" fontId="${o.f}" fillId="${o.fl}" borderId="${o.bd}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment${o.h?` horizontal="${o.h}"`:''} vertical="${o.v}"${o.w?' wrapText="1"':''}/></xf>`;
+ const dxf=(font,fl)=>`<dxf>${font?`<font><b/><color rgb="FF${font}"/></font>`:''}${fl?`<fill><patternFill patternType="solid"><fgColor rgb="FF${fl}"/><bgColor rgb="FF${fl}"/></patternFill></fill>`:''}</dxf>`;
+ const sty=XH+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="0.0"/><numFmt numFmtId="165" formatCode="0;-0;&quot;-&quot;"/></numFmts>'
+  +`<fonts count="${fonts.length}">${fonts.map(f=>f.k==='d'?'<font><sz val="11"/><color rgb="FF2B2118"/><name val="Calibri"/></font>':fx(f.o)).join('')}</fonts>`
+  +`<fills count="${fills.length}">${fills.map(f=>fl(f.o)).join('')}</fills>`
+  +`<borders count="${borders.length}">${borders.map(b=>b.o?bd1:'<border><left/><right/><top/><bottom/><diagonal/></border>').join('')}</borders>`
+  +`<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.map(q=>xf({...q.o,bd:q.o.bd})).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>`
+  +`<dxfs count="6">${dxf('C0392B')}${dxf('5A3E00','FFE08A')}${dxf('333333','DADFE6')}${dxf('5A2B00','F2C9A0')}${dxf('1E7B45')}${dxf('C0392B')}</dxfs></styleSheet>`;
+ const O='http://schemas.openxmlformats.org/',ns=O+'spreadsheetml/2006/main',rel=O+'officeDocument/2006/relationships',q="'Leger Kelas'";
+ return zip([['[Content_Types].xml',XH+`<Types xmlns="${O}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`],
+  ['_rels/.rels',XH+`<Relationships xmlns="${O}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',XH+`<workbook xmlns="${ns}" xmlns:r="${rel}"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="Leger Kelas" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">${q}!$A$${HR}:$${last}$${R1}</definedName><definedName name="_xlnm.Print_Area" localSheetId="0">${q}!$A$1:$${last}$${lastRow}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">${q}!$${HR-1}:$${HR}</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+  ['xl/_rels/workbook.xml.rels',XH+`<Relationships xmlns="${O}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',sty],['xl/worksheets/sheet1.xml',x]])}
+function expLeger(){const k=WK();if(!k)return toast('Pilih kelas wali dulu.',3000,true);
+ const aj=S.ajar.filter(a=>a.kelas===k);if(!aj.length)return toast('Belum ada mapel di kelas wali ini. Tambahkan di Data & pengaturan.',4500,true);
+ const ss=sis(k);if(!ss.length)return toast('Belum ada siswa di kelas ini.',3000,true);
+ const rows=urut(ss.map(s=>{const rs=aj.map(x=>({x,r:calc(x.id,s.id)})),v=rs.map(y=>y.r.fin).filter(f=>f!=null);return{s,rs,w:wrOf(s.id),v:v.length?r1(mean(v)):null}}));
+ const d={sekolah:PUB.sekolah||'',kelas:knm(k),periode:perTxt(),wali:PUB.guru||'',kkm:S.kkm,mapel:aj.map(x=>mp(x).nama),cetak:new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),
+  rows:rows.map(x=>({nisn:x.s.nisn||'',nama:x.s.nama,n:x.rs.map(y=>y.r.fin),S:x.w.S,I:x.w.I,A:x.w.A}))};
+ dl(legerXlsx(d),'leger-'+knm(k).replace(/[^A-Za-z0-9]+/g,'-')+'-'+perSm(PK)+'-'+perTA(PK).replace('/','-')+'-'+today()+'.xlsx');toast('Leger kelas diekspor ke Excel')}
 async function inflate(u8){const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(ds.readable).arrayBuffer())}
 async function readXlsx(file){const u=new Uint8Array(await file.arrayBuffer());
  if(u[0]===0xD0&&u[1]===0xCF)throw new Error('Format .xls lama tidak didukung. Buka di Excel, pilih Save As, lalu simpan sebagai .xlsx.');
@@ -959,7 +1057,7 @@ const IC={
 let LG={mode:'masuk',msg:'',kode:'',url:''};
 IC.google='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 const rosette=(n,rx,ry)=>`<svg viewBox="-500 -500 1000 1000" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">${Array.from({length:n},(_,i)=>`<ellipse rx="${rx}" ry="${ry}" transform="rotate(${(180/n*i).toFixed(2)})"/>`).join('')}<circle r="${rx}"/><circle r="${Math.round(rx*.62)}"/></svg>`;
-const medal=(cls='')=>`<div class="mdl ${cls}"><div class="ring"></div><div class="core">${PUB.logo?`<img src="${e(PUB.logo)}" alt="Logo ${e(PUB.sekolah||'aplikasi')}">`:'<span>PS</span>'}</div></div>`;
+const medal=(cls='')=>`<div class="mdl ${cls}"><div class="ring"></div><div class="core">${PUB.logo?`<img src="${e(PUB.logo)}" alt="Logo ${e(PUB.sekolah||'aplikasi')}">`:`<img class="app" src="/app-icon.png" alt="Pilar Guru">`}</div></div>`;
 const fld=(id,label,icon,{type='text',ac='off',ph='',cls='',eye=false,extra=''}={})=>`<div class="fld"><label for="${id}">${label}</label><div class="inp">${IC[icon]}<input id="${id}" type="${type}" autocomplete="${ac}" placeholder="${e(ph)}" spellcheck="false" class="${cls}">${eye?`<button type="button" class="eye" data-eye="${id}" aria-label="Tampilkan kata sandi" title="Tampilkan / sembunyikan">${IC.eye}</button>`:''}</div>${extra}</div>`;
 const meter=()=>`<div class="meter" id="mt"><i></i><i></i><i></i><i></i></div><div class="mtx" id="mtx">Minimal 8 karakter</div>`;
 const caps='<div class="caps" hidden>Caps Lock sedang aktif</div>';
