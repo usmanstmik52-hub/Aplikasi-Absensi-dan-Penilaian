@@ -55,7 +55,7 @@ if (!SELFTEST && !app.requestSingleInstanceLock()) {
 function createWindow() {
   Menu.setApplicationMenu(null);
   win = new BrowserWindow({
-    width: 1360, height: 860, minWidth: 980, minHeight: 600, backgroundColor: '#14100d', title: 'Pilar Guru', show: false,
+    width: 1360, height: 860, minWidth: 980, minHeight: 600, backgroundColor: '#14100d', title: 'Pilar Guru', icon: path.join(__dirname, 'assets', 'icon.png'), show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
   win.once('ready-to-show', () => win.show());

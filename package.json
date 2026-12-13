@@ -35,6 +35,7 @@
       "selftest.js",
       "package.json",
       "google-config.json",
+      "assets/icon.png",
       "public/**/*"
     ],
     "directories": {
@@ -49,14 +50,18 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Pilar-Guru-Setup-${version}.${ext}"
+      "artifactName": "Pilar-Guru-Setup-${version}.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
     },
     "mac": {
       "target": "dmg",
