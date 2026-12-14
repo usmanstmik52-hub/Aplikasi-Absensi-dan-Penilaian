@@ -21,7 +21,7 @@ const DATE_CHECK = "GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'";
 const SCHEMA = `
 CREATE TABLE pengaturan(k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE kelas(id TEXT PRIMARY KEY, nama TEXT NOT NULL COLLATE NOCASE UNIQUE);
-CREATE TABLE mapel(id TEXT PRIMARY KEY, nama TEXT NOT NULL COLLATE NOCASE UNIQUE);
+CREATE TABLE mapel(id TEXT PRIMARY KEY, nama TEXT NOT NULL COLLATE NOCASE UNIQUE, kkm INTEGER CHECK(kkm IS NULL OR (kkm >= 0 AND kkm <= 100)));
 CREATE TABLE cp(
   id TEXT PRIMARY KEY,
   mapel_id TEXT NOT NULL REFERENCES mapel(id) ON DELETE CASCADE,
@@ -139,7 +139,7 @@ class Store {
   }
   migrate() {
     let v = Number(Object.values(this.get('PRAGMA user_version'))[0]);
-    if (v > 9) throw new Error('Database dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi.');
+    if (v > 10) throw new Error('Database dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi.');
     const ins = (k, val) => this.run('INSERT OR IGNORE INTO pengaturan(k,v) VALUES(?,?)', k, String(val));
     if (v === 0) {
       this.tx(() => {
@@ -150,7 +150,7 @@ class Store {
         ins('tahun', d.tahun); ins('semester', d.semester); ins('kkm', 75);
         ins('bobot_fm', 20); ins('bobot_sm', 30); ins('bobot_st', 20); ins('bobot_sa', 30);
         Object.entries(POIN_DEFAULT).forEach(([k, val]) => ins(k, val));
-        this.db.exec('PRAGMA user_version=9');
+        this.db.exec('PRAGMA user_version=10');
       });
       return;
     }
@@ -164,6 +164,11 @@ class Store {
       // Salinan database sebelum jenis penilaian "nilai akhir guru mapel" ditambahkan (versi 9).
       const salinan9 = this.file.replace(/\.db$/, '') + '.sebelum-v9.db';
       if (!fs.existsSync(salinan9)) this.snapshotTo(salinan9);
+    }
+    if (v < 10) {
+      // Salinan database sebelum KKM per mata pelajaran ditambahkan (versi 10).
+      const salinan10 = this.file.replace(/\.db$/, '') + '.sebelum-v10.db';
+      if (!fs.existsSync(salinan10)) this.snapshotTo(salinan10);
     }
     if (v === 1) {
       // v2: status absensi bertambah 'B' (bolos). SQLite tidak bisa mengubah CHECK, jadi tabel dibangun ulang.
@@ -257,6 +262,14 @@ CREATE INDEX penilaian_ajar ON penilaian(ajar_id);`);
       } finally {
         this.db.exec('PRAGMA foreign_keys=ON');
       }
+      v = 9;
+    }
+    if (v === 9) {
+      // v10: KKM per mata pelajaran (kosong = memakai KKM umum di Data & pengaturan).
+      this.tx(() => {
+        if (!this.all('PRAGMA table_info(mapel)').some((c) => c.name === 'kkm')) this.db.exec('ALTER TABLE mapel ADD COLUMN kkm INTEGER CHECK(kkm IS NULL OR (kkm >= 0 AND kkm <= 100))');
+        this.db.exec('PRAGMA user_version=10');
+      });
     }
   }
   tambahKolomCp(nama, tipe) {

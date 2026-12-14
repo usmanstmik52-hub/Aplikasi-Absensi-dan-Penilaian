@@ -117,7 +117,7 @@ function cleanLogo(v) {
 
 /* ---------- state ---------- */
 function getState(s) {
-  const mapel = s.all('SELECT id,nama FROM mapel ORDER BY rowid').map((m) => ({ id: m.id, nama: m.nama, cp: [] }));
+  const mapel = s.all('SELECT id,nama,kkm FROM mapel ORDER BY rowid').map((m) => ({ id: m.id, nama: m.nama, kkm: m.kkm == null ? null : Number(m.kkm), cp: [] }));
   const mById = new Map(mapel.map((m) => [m.id, m]));
   s.all('SELECT id,mapel_id,kode,nama,isi,ok,kurang,smt,ta FROM cp ORDER BY rowid').forEach((c) => {
     const m = mById.get(c.mapel_id);
@@ -236,7 +236,7 @@ function importState(s, st) {
     const low = nama.toLowerCase();
     let mid = mByName.get(low);
     if (mid) W(`Mapel ganda "${nama}" digabung`);
-    else { mid = take(used.mapel, m.id); s.run('INSERT INTO mapel(id,nama) VALUES(?,?)', mid, nama); mByName.set(low, mid); }
+    else { mid = take(used.mapel, m.id); s.run('INSERT INTO mapel(id,nama,kkm) VALUES(?,?,?)', mid, nama, (m.kkm != null && m.kkm !== '' && isFinite(Number(m.kkm)) && Number(m.kkm) >= 0 && Number(m.kkm) <= 100) ? Math.round(Number(m.kkm)) : null); mByName.set(low, mid); }
     mmap.set(String(m.id), mid);
     const have = new Map(s.all('SELECT id,nama,smt,ta FROM cp WHERE mapel_id=?', mid).map((c) => [c.ta + '|' + c.smt + '|' + c.nama.toLowerCase(), c.id]));
     let n = have.size;
@@ -699,6 +699,13 @@ function start(opts = {}) {
       const i = newId(); s.run('INSERT INTO mapel(id,nama) VALUES(?,?)', i, nama); return i;
     });
     return withState({ id });
+  });
+  // KKM per mata pelajaran (kosong atau null = memakai KKM umum). Mapel kejuruan dan umum boleh berbeda KKM.
+  R('PUT', '/api/mapel/:id/kkm', ({ params, body: b }) => {
+    const kosong = b.kkm === null || b.kkm === undefined || String(b.kkm).trim() === '';
+    const kkm = kosong ? null : Math.round(numRange(b.kkm, 'KKM mapel', 0, 100));
+    s.tx(() => { if (!s.run('UPDATE mapel SET kkm=? WHERE id=?', kkm, params.id).changes) bad('Mapel tidak ditemukan', 404); });
+    return withState();
   });
   R('DELETE', '/api/mapel/:id', ({ params }) => {
     s.tx(() => { if (!s.run('DELETE FROM mapel WHERE id=?', params.id).changes) bad('Mapel tidak ditemukan', 404); });
