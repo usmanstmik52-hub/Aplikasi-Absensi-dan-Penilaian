@@ -594,3 +594,24 @@ test('mode guru/wali dan batas ketidakhadiran wali kelas: tersimpan di database 
   assert.equal(p.mode, 'wali'); assert.deepEqual(p.wbatas, { A: 7, I: 5, S: 5 });
   await b.srv.close();
 });
+
+test('KKM per mapel: bisa diatur, dikosongkan, divalidasi, dan ikut state', async () => {
+  const { srv, api } = await boot();
+  const { m } = await seed(api);
+  let st = (await api('GET', '/api/state')).state;
+  assert.equal(st.mapel.find((x) => x.id === m).kkm, null);
+  let r = await api('PUT', `/api/mapel/${m}/kkm`, { kkm: 70 });
+  assert.equal(r.status, 200);
+  assert.equal(r.state.mapel.find((x) => x.id === m).kkm, 70);
+  r = await api('PUT', `/api/mapel/${m}/kkm`, { kkm: '' });
+  assert.equal(r.state.mapel.find((x) => x.id === m).kkm, null);
+  r = await api('PUT', `/api/mapel/${m}/kkm`, { kkm: '72,6' });
+  assert.equal(r.state.mapel.find((x) => x.id === m).kkm, 73);
+  assert.equal((await api('PUT', `/api/mapel/${m}/kkm`, { kkm: 150 })).status, 400);
+  assert.equal((await api('PUT', `/api/mapel/${m}/kkm`, { kkm: 'abc' })).status, 400);
+  assert.equal((await api('PUT', '/api/mapel/tidak-ada/kkm', { kkm: 70 })).status, 404);
+  // KKM mapel ikut tersimpan saat cadangan dipulihkan dari state
+  st = (await api('GET', '/api/state')).state;
+  assert.equal(st.mapel.find((x) => x.id === m).kkm, 73);
+  await srv.close();
+});
