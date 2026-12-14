@@ -107,7 +107,7 @@ function defaultTahun(d = new Date()) {
   return m >= 7 ? { tahun: `${y}/${y + 1}`, semester: 'Ganjil' } : { tahun: `${y - 1}/${y}`, semester: 'Genap' };
 }
 
-// Memberi tahun ajaran pada CP yang belum punya (ta=0). CP yang dipakai di beberapa tahun disalin per tahun.
+// Memberi tahun ajaran pada TP yang belum punya (ta=0). TP yang dipakai di beberapa tahun disalin per tahun.
 function isiTahunCp(s) {
   const TA = (k) => `(CAST(substr(${k},1,4) AS INTEGER) - (CAST(substr(${k},6,2) AS INTEGER) < 7))`;
   const akhir = s.get('SELECT MAX(tgl) AS t FROM (SELECT tgl FROM penilaian UNION ALL SELECT tgl FROM absensi)').t;
@@ -136,6 +136,9 @@ class Store {
     this.db.exec('PRAGMA synchronous=FULL');
     this.db.exec('PRAGMA foreign_keys=ON');
     this.migrate();
+    // Kode lama "CP-n" / nama bawaan "CP n" diganti menjadi TP.
+    this.run("UPDATE cp SET kode='TP-'||substr(kode,4) WHERE kode GLOB 'CP-[0-9]*'");
+    this.run("UPDATE cp SET nama='TP '||substr(nama,4) WHERE nama GLOB 'CP [0-9]*'");
   }
   migrate() {
     let v = Number(Object.values(this.get('PRAGMA user_version'))[0]);
@@ -196,7 +199,7 @@ ALTER TABLE absensi_baru RENAME TO absensi;`);
       v = 3;
     }
     if (v === 3) {
-      // v4: CP per semester. smt: 1 = Ganjil, 2 = Genap, 0 = keduanya (ditentukan dari tanggal penilaian yang memakainya).
+      // v4: TP per semester. smt: 1 = Ganjil, 2 = Genap, 0 = keduanya (ditentukan dari tanggal penilaian yang memakainya).
       this.tx(() => {
         this.tambahKolomCp('smt', 'INTEGER NOT NULL DEFAULT 1 CHECK(smt IN (0,1,2))');
         const pakai = (op) => `SELECT pc.cp_id FROM penilaian_cp pc JOIN penilaian p ON p.id=pc.penilaian_id WHERE CAST(substr(p.tgl,6,2) AS INTEGER) ${op}`;
@@ -207,7 +210,7 @@ ALTER TABLE absensi_baru RENAME TO absensi;`);
       v = 4;
     }
     if (v === 4) {
-      // v5: CP per tahun ajaran (ta = tahun awal, mis. 2026 untuk 2026/2027).
+      // v5: TP per tahun ajaran (ta = tahun awal, mis. 2026 untuk 2026/2027).
       this.tx(() => {
         this.tambahKolomCp('ta', 'INTEGER NOT NULL DEFAULT 0');
         isiTahunCp(this);
@@ -241,7 +244,7 @@ ALTER TABLE absensi_baru RENAME TO absensi;`);
     }
     if (v === 8) {
       // v9: jenis penilaian bertambah 'na' (nilai akhir dari guru mapel). SQLite tidak bisa mengubah CHECK, jadi tabel penilaian dibangun ulang.
-      // Kunci asing dimatikan selama proses supaya nilai dan CP yang terkait tidak ikut terhapus, lalu diperiksa lagi.
+      // Kunci asing dimatikan selama proses supaya nilai dan TP yang terkait tidak ikut terhapus, lalu diperiksa lagi.
       this.db.exec('PRAGMA foreign_keys=OFF');
       try {
         this.tx(() => {

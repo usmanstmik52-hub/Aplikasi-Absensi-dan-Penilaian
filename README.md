@@ -1,6 +1,6 @@
 # Pilar Guru
 
-Aplikasi desktop (Windows, bisa juga macOS/Linux) untuk guru mata pelajaran: absensi harian, penilaian per Capaian Pembelajaran (banyak CP per mapel), rekap nilai, deskripsi e-rapor otomatis, impor siswa dari Excel, dan cadangan ke Excel.
+Aplikasi desktop (Windows, bisa juga macOS/Linux) untuk guru mata pelajaran: absensi harian, penilaian per Tujuan Pembelajaran (banyak TP per mapel), rekap nilai, deskripsi e-rapor otomatis, impor siswa dari Excel, dan cadangan ke Excel.
 
 Data disimpan di database SQLite lokal, dan bisa dipakai tanpa internet. Secara opsional, guru dapat **masuk dengan akun Google** agar datanya otomatis tersinkron ke Google Drive miliknya sendiri dan bisa dibuka di perangkat lain (lihat bagian *Masuk dengan Google dan sinkronisasi*).
 

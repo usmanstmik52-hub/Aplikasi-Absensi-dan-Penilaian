@@ -173,7 +173,7 @@ function parsePenilaian(s, b, aj) {
   if (!JENIS.includes(b.jenis)) bad('Jenis penilaian tidak valid');
   const cps = Array.isArray(b.cps) ? [...new Set(b.cps.map(String))] : [];
   const validCp = new Set(s.all('SELECT id FROM cp WHERE mapel_id=?', aj.mapel_id).map((r) => r.id));
-  for (const c of cps) if (!validCp.has(c)) bad('CP yang dipilih bukan milik mata pelajaran ini');
+  for (const c of cps) if (!validCp.has(c)) bad('TP yang dipilih bukan milik mata pelajaran ini');
   if (!b.nilai || typeof b.nilai !== 'object' || Array.isArray(b.nilai)) bad('Nilai wajib diisi');
   const entries = Object.entries(b.nilai);
   if (entries.length > 2000) bad('Terlalu banyak data nilai');
@@ -197,9 +197,9 @@ const ajarAda = (s, id) => s.get('SELECT id,kelas_id,mapel_id FROM ajar WHERE id
 function wipe(s) {
   ['wali_rekap', 'riwayat_kelas', 'wali_kelas', 'absensi_manual', 'absensi', 'nilai', 'penilaian_cp', 'penilaian', 'ajar', 'siswa', 'cp', 'mapel', 'kelas'].forEach((t) => s.run(`DELETE FROM ${t}`));
 }
-const cekSmt = (v) => ([0, 1, 2].includes(Number(v)) ? Number(v) : bad('Semester CP tidak valid'));
+const cekSmt = (v) => ([0, 1, 2].includes(Number(v)) ? Number(v) : bad('Semester TP tidak valid'));
 
-// Cadangan lama belum punya semester CP: ditentukan dari tanggal penilaian yang memakainya.
+// Cadangan lama belum punya semester TP: ditentukan dari tanggal penilaian yang memakainya.
 function smtCadangan(st, c) {
   if ([0, 1, 2].includes(c.smt)) return c.smt;
   const set = new Set((Array.isArray(st.log) ? st.log : []).filter((l) => l && okDate(l.tgl) && Array.isArray(l.cps) && l.cps.map(String).includes(String(c.id)))
@@ -207,7 +207,7 @@ function smtCadangan(st, c) {
   return set.size === 2 ? 0 : set.has(2) ? 2 : 1;
 }
 
-const cekTa = (v) => (Number.isInteger(v) && v >= 2000 && v <= 2100 ? v : bad('Tahun ajaran CP tidak valid'));
+const cekTa = (v) => (Number.isInteger(v) && v >= 2000 && v <= 2100 ? v : bad('Tahun ajaran TP tidak valid'));
 
 function importState(s, st) {
   if (!st || typeof st !== 'object' || Array.isArray(st)) bad('Isi cadangan tidak valid');
@@ -242,13 +242,13 @@ function importState(s, st) {
     let n = have.size;
     for (const c of Array.isArray(m.cp) ? m.cp : []) {
       const cn = softName(c && c.nama);
-      if (!cn) { W(`CP tanpa nama pada ${nama} dilewati`); continue; }
+      if (!cn) { W(`TP tanpa nama pada ${nama} dilewati`); continue; }
       const smt = smtCadangan(st, c), ta = Number.isInteger(c.ta) && c.ta >= 2000 && c.ta <= 2100 ? c.ta : 0, kunci = ta + '|' + smt + '|' + cn.toLowerCase();
       let cid = have.get(kunci);
       if (!cid) {
         n++;
         cid = take(used.cp, c.id);
-        s.run('INSERT INTO cp(id,mapel_id,kode,nama,isi,ok,kurang,smt,ta) VALUES(?,?,?,?,?,?,?,?,?)', cid, mid, softName(c.kode) || `CP-${n}`, cn,
+        s.run('INSERT INTO cp(id,mapel_id,kode,nama,isi,ok,kurang,smt,ta) VALUES(?,?,?,?,?,?,?,?,?)', cid, mid, softName(c.kode).replace(/^CP-(?=\d)/, 'TP-') || `TP-${n}`, cn.replace(/^CP (?=\d)/, 'TP '),
           String(c.isi ?? '').slice(0, 2000), String(c.ok ?? '').slice(0, 2000), String(c.kurang ?? '').slice(0, 2000), smt, ta);
         have.set(kunci, cid);
       }
@@ -340,9 +340,9 @@ function demoState() {
     kelas: [{ id: 'k1', nama: 'XI TKJ 1' }, { id: 'k2', nama: 'XI TKJ 2' }],
     mapel: [
       { id: 'm1', nama: 'Matematika', cp: [
-        { id: 'c1', kode: 'CP-1', nama: 'Bilangan', isi: 'Peserta didik mampu memahami dan menyelesaikan masalah bilangan.', ok: 'Mampu menyelesaikan masalah bilangan dengan tepat.', kurang: 'Perlu meningkatkan pemahaman operasi bilangan.' },
-        { id: 'c2', kode: 'CP-2', nama: 'Aljabar', isi: '', ok: 'Mampu menerapkan konsep aljabar dalam masalah sehari-hari.', kurang: 'Perlu meningkatkan keterampilan aljabar.' }] },
-      { id: 'm2', nama: 'Informatika', cp: [{ id: 'c3', kode: 'CP-1', nama: 'Berpikir komputasional', isi: '', ok: 'Mampu menyusun algoritma sederhana.', kurang: 'Perlu berlatih menyusun algoritma.' }] }],
+        { id: 'c1', kode: 'TP-1', nama: 'Bilangan', isi: 'Peserta didik mampu memahami dan menyelesaikan masalah bilangan.', ok: 'Mampu menyelesaikan masalah bilangan dengan tepat.', kurang: 'Perlu meningkatkan pemahaman operasi bilangan.' },
+        { id: 'c2', kode: 'TP-2', nama: 'Aljabar', isi: '', ok: 'Mampu menerapkan konsep aljabar dalam masalah sehari-hari.', kurang: 'Perlu meningkatkan keterampilan aljabar.' }] },
+      { id: 'm2', nama: 'Informatika', cp: [{ id: 'c3', kode: 'TP-1', nama: 'Berpikir komputasional', isi: '', ok: 'Mampu menyusun algoritma sederhana.', kurang: 'Perlu berlatih menyusun algoritma.' }] }],
     siswa: sn.map((n, i) => ({ id: 's' + i, nama: n, nisn: '00123456' + (70 + i), kelas: 'k1' }))
       .concat(['Gilang Ramadhan', 'Hana Putri', 'Indra Wijaya'].map((n, i) => ({ id: 't' + i, nama: n, nisn: '', kelas: 'k2' }))),
     ajar: [{ id: 'a1', kelas: 'k1', mapel: 'm1', done: false }, { id: 'a2', kelas: 'k1', mapel: 'm2', done: false }, { id: 'a3', kelas: 'k2', mapel: 'm1', done: false }],
@@ -736,15 +736,15 @@ function start(opts = {}) {
     const id = s.tx(() => {
       const mid = mustId(b.mapel, 'Mapel');
       if (!s.get('SELECT 1 AS x FROM mapel WHERE id=?', mid)) bad('Mapel tidak ditemukan', 404);
-      const nama = cleanName(b.nama, 'Nama CP', 200);
+      const nama = cleanName(b.nama, 'Nama TP', 200);
       const smt = b.smt === undefined ? 1 : cekSmt(b.smt);
       const ta = b.ta === undefined ? Number(defaultTahun().tahun.slice(0, 4)) : cekTa(b.ta);
       const n = s.get('SELECT COUNT(*) AS n FROM cp WHERE mapel_id=? AND ta=? AND smt IN (0,?)', mid, ta, smt).n;
-      let kode = b.kode ? cleanName(b.kode, 'Kode CP', 30) : '';
+      let kode = b.kode ? cleanName(b.kode, 'Kode TP', 30) : '';
       if (!kode) {
         const kodes = new Set(s.all('SELECT kode FROM cp WHERE mapel_id=? AND ta=? AND smt IN (0,?)', mid, ta, smt).map((r) => r.kode));
-        let i = n + 1; while (kodes.has('CP-' + i)) i++;
-        kode = 'CP-' + i;
+        let i = n + 1; while (kodes.has('TP-' + i)) i++;
+        kode = 'TP-' + i;
       }
       const i = newId();
       s.run('INSERT INTO cp(id,mapel_id,kode,nama,smt,ta) VALUES(?,?,?,?,?,?)', i, mid, kode, nama, smt, ta);
@@ -752,7 +752,7 @@ function start(opts = {}) {
     });
     return withState({ id });
   });
-  // Menyalin CP dari periode lain; CP asal tidak diubah, nama yang sudah ada di tujuan dilewati.
+  // Menyalin TP dari periode lain; TP asal tidak diubah, nama yang sudah ada di tujuan dilewati.
   R('POST', '/api/cp/salin', ({ body: b }) => {
     const jumlah = s.tx(() => {
       const mid = mustId(b.mapel, 'Mapel'), dariTa = cekTa(b.dariTa), keTa = cekTa(b.keTa), dariSmt = cekSmt(b.dariSmt), keSmt = cekSmt(b.keSmt);
@@ -770,11 +770,11 @@ function start(opts = {}) {
   R('PUT', '/api/cp/:id', ({ params, body: b }) => {
     s.tx(() => {
       const c = s.get('SELECT * FROM cp WHERE id=?', params.id);
-      if (!c) bad('CP tidak ditemukan', 404);
+      if (!c) bad('TP tidak ditemukan', 404);
       const v = {
-        kode: b.kode !== undefined ? cleanText(b.kode, 'Kode CP', 30) : c.kode,
-        nama: b.nama !== undefined ? cleanName(b.nama, 'Nama CP', 200) : c.nama,
-        isi: b.isi !== undefined ? cleanText(b.isi, 'Isi CP') : c.isi,
+        kode: b.kode !== undefined ? cleanText(b.kode, 'Kode TP', 30) : c.kode,
+        nama: b.nama !== undefined ? cleanName(b.nama, 'Nama TP', 200) : c.nama,
+        isi: b.isi !== undefined ? cleanText(b.isi, 'Isi TP') : c.isi,
         ok: b.ok !== undefined ? cleanText(b.ok, 'Deskripsi tercapai') : c.ok,
         kurang: b.kurang !== undefined ? cleanText(b.kurang, 'Deskripsi perlu ditingkatkan') : c.kurang,
         smt: b.smt !== undefined ? cekSmt(b.smt) : c.smt,
@@ -784,7 +784,7 @@ function start(opts = {}) {
     return withState();
   });
   R('DELETE', '/api/cp/:id', ({ params }) => {
-    s.tx(() => { if (!s.run('DELETE FROM cp WHERE id=?', params.id).changes) bad('CP tidak ditemukan', 404); });
+    s.tx(() => { if (!s.run('DELETE FROM cp WHERE id=?', params.id).changes) bad('TP tidak ditemukan', 404); });
     return withState();
   });
 

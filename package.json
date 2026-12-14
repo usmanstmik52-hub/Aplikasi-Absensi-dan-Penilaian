@@ -2,7 +2,7 @@
   "name": "penilaian-guru-mapel",
   "productName": "Pilar Guru",
   "version": "1.0.7",
-  "description": "Aplikasi desktop penilaian, capaian pembelajaran, dan absensi untuk guru mata pelajaran",
+  "description": "Aplikasi desktop penilaian, tujuan pembelajaran, dan absensi untuk guru mata pelajaran",
   "main": "main.js",
   "private": true,
   "author": "Usman",
