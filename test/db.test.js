@@ -75,7 +75,7 @@ test('hapus berantai: menghapus induk membersihkan semua turunannya', () => {
   s.run("INSERT INTO absensi(ajar_id,tgl,siswa_id,status) VALUES('a','2026-08-01','s1','H')");
   s.run("DELETE FROM kelas WHERE id='k'");
   for (const t of ['siswa', 'ajar', 'penilaian', 'penilaian_cp', 'nilai', 'absensi']) assert.equal(s.get(`SELECT COUNT(*) n FROM ${t}`).n, 0, t);
-  assert.equal(s.get('SELECT COUNT(*) n FROM cp').n, 1, 'CP milik mapel, tidak ikut terhapus bersama kelas');
+  assert.equal(s.get('SELECT COUNT(*) n FROM cp').n, 1, 'TP milik mapel, tidak ikut terhapus bersama kelas');
   assert.equal(s.all('PRAGMA foreign_key_check').length, 0);
   s.close();
 });

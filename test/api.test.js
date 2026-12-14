@@ -104,7 +104,7 @@ test('penilaian: validasi ketat dan atomik', async () => {
   assert.equal((await api('POST', '/api/penilaian', { ...base, nilai: { [asing]: 80 } })).status, 400, 'siswa kelas lain');
   const m2 = (await api('POST', '/api/mapel', { nama: 'Fisika' })).id;
   const cAsing = (await api('POST', '/api/cp', { mapel: m2, nama: 'Gerak' })).id;
-  assert.equal((await api('POST', '/api/penilaian', { ...base, cps: [cAsing], nilai: { [sis[0]]: 80 } })).status, 400, 'CP mapel lain');
+  assert.equal((await api('POST', '/api/penilaian', { ...base, cps: [cAsing], nilai: { [sis[0]]: 80 } })).status, 400, 'TP mapel lain');
   // satu nilai salah di antara nilai benar -> tidak ada yang tersimpan
   const mix = await api('POST', '/api/penilaian', { ...base, nilai: { [sis[0]]: 90, [sis[1]]: 120 } });
   assert.equal(mix.status, 400);
@@ -156,7 +156,7 @@ test('absensi: satu catatan per siswa per hari (upsert), validasi, hapus per tan
   await srv.close();
 });
 
-test('hapus kelas/mapel/siswa/CP menghapus data turunannya, tanpa sisa yatim', async () => {
+test('hapus kelas/mapel/siswa/TP menghapus data turunannya, tanpa sisa yatim', async () => {
   const { srv, api, dir } = await boot();
   const { k, m, a, c1, sis } = await seed(api);
   await api('POST', '/api/penilaian', { aj: a, tgl: '2026-08-01', jenis: 'fm', cps: [c1], nilai: { [sis[0]]: 80, [sis[1]]: 70 } });

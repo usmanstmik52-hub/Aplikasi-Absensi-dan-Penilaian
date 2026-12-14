@@ -135,17 +135,17 @@ const step = async (name, fn) => { try { await fn(); passed++; console.log('  ok
     assert.equal((await state()).log.length, 5);
   });
 
-  await step('CP: tambah, ketik, langsung pindah menu -> perubahan tidak hilang', async () => {
-    await nav('Capaian Pembelajaran');
+  await step('TP: tambah, ketik, langsung pindah menu -> perubahan tidak hilang', async () => {
+    await nav('Tujuan Pembelajaran');
     await page.locator('#ncp').fill('Statistika');
-    await page.getByRole('button', { name: '+ Tambah CP' }).click();
+    await page.getByRole('button', { name: '+ Tambah TP' }).click();
     await page.waitForFunction(() => document.querySelectorAll('.cpc').length === 3);
     await page.locator('.cpc').last().locator('textarea').nth(1).fill('Mampu menyajikan data dengan baik.');
     await nav('Rekap');
     await page.locator('table').first().waitFor();
     const m = (await state()).mapel.find((x) => x.nama === 'Matematika');
     assert.equal(m.cp.length, 3);
-    assert.equal(m.cp[2].nama, 'Statistika'); assert.equal(m.cp[2].ok, 'Mampu menyajikan data dengan baik.'); assert.equal(m.cp[2].kode, 'CP-3');
+    assert.equal(m.cp[2].nama, 'Statistika'); assert.equal(m.cp[2].ok, 'Mampu menyajikan data dengan baik.'); assert.equal(m.cp[2].kode, 'TP-3');
   });
 
   await step('rekap menampilkan kehadiran dari absensi dan nilai akhir', async () => {
@@ -213,8 +213,8 @@ const step = async (name, fn) => { try { await fn(); passed++; console.log('  ok
     await page.getByRole('button', { name: 'Tambah ke kelas ajar' }).click();
     await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('sudah ada'));
     assert.equal((await state()).ajar.length, 1, 'kelas ajar tidak ganda');
-    await nav('Capaian Pembelajaran');
-    for (const n of ['Topologi', 'Pengalamatan IP']) { await page.locator('#ncp').fill(n); await page.getByRole('button', { name: '+ Tambah CP' }).click(); await page.waitForTimeout(250); }
+    await nav('Tujuan Pembelajaran');
+    for (const n of ['Topologi', 'Pengalamatan IP']) { await page.locator('#ncp').fill(n); await page.getByRole('button', { name: '+ Tambah TP' }).click(); await page.waitForTimeout(250); }
     await page.locator('.cpc').nth(0).locator('textarea').nth(1).fill('Paham topologi.');
     await page.locator('.cpc').nth(0).locator('textarea').nth(2).fill('Perlu belajar topologi.');
     await nav('Absensi siswa');
@@ -234,7 +234,7 @@ const step = async (name, fn) => { try { await fn(); passed++; console.log('  ok
     await nav('Siap salin');
     await page.locator('td.ds').first().waitFor();
     const descs = await page.locator('td.ds').allInnerTexts();
-    assert.ok(descs.some((d) => d.includes('Paham topologi.')) && descs.some((d) => d.includes('Perlu belajar topologi.')), 'deskripsi otomatis dibuat dari CP');
+    assert.ok(descs.some((d) => d.includes('Paham topologi.')) && descs.some((d) => d.includes('Perlu belajar topologi.')), 'deskripsi otomatis dibuat dari TP');
     const [dl] = await Promise.all([page.waitForEvent('download'), nav('Rekap').then(() => page.getByRole('button', { name: /Unduh rekap/ }).click())]);
     await dl.saveAs(path.join(OUT, 'cadangan.xlsx'));
     assert.match(dl.suggestedFilename(), /^penilaian-\d{4}-\d{2}-\d{2}\.xlsx$/);
