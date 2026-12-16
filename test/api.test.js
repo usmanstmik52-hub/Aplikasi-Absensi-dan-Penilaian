@@ -644,3 +644,30 @@ test('TP per tingkat kelas: TP kelas 10, 11, 12 tidak tercampur', async () => {
   assert.equal(r.status, 200); assert.equal(r.state.mapel.find((x) => x.nama === 'Bahasa Inggris').cp.find((c) => c.nama === 'Report').tingkat, 11);
   await srv.close();
 });
+
+test('nilai mapel wali kelas: mapel guru lain, nilai manual, centang, dan pemulihan cadangan', async () => {
+  const { srv, api } = await boot();
+  const k = (await api('POST', '/api/kelas', { nama: '10 TKJ 1' })).id;
+  const m = (await api('POST', '/api/mapel', { nama: 'Informatika' })).id;
+  const aj = (await api('POST', '/api/ajar', { kelas: k, mapel: m })).id;
+  const sis = (await api('POST', '/api/siswa/import', { kelas: k, rows: [{ nama: 'Ani' }, { nama: 'Budi' }] })).state.siswa.map((x) => x.id);
+  await api('POST', '/api/wali-mapel/sinkron', { ta: 2026, kelas: k });
+  let st = (await api('POST', '/api/wali-mapel/sinkron', { ta: 2026, kelas: k })).state;
+  assert.equal(st.wmapel.length, 1, 'sinkron dua kali tidak menggandakan mapel');
+  assert.equal(st.wmapel[0].ajar, aj);
+  const mtk = (await api('POST', '/api/wali-mapel', { ta: 2026, kelas: k, nama: 'Matematika', kkm: 70 })).id;
+  assert.equal((await api('POST', '/api/wali-mapel', { ta: 2026, kelas: k, nama: 'matematika' })).status, 409, 'nama ganda ditolak');
+  assert.equal((await api('DELETE', `/api/wali-mapel/${st.wmapel[0].id}`)).status, 409, 'mapel yang diajar tidak bisa dihapus');
+  assert.equal((await api('PUT', '/api/wali-nilai', { smt: 1, rows: [{ mapel: mtk, siswa: sis[0], nilai: 101 }] })).status, 400);
+  st = (await api('PUT', '/api/wali-nilai', { smt: 1, rows: [{ mapel: mtk, siswa: sis[0], nilai: 82.5 }, { mapel: mtk, siswa: sis[1], nilai: 60 }] })).state;
+  assert.deepEqual(st.wnilai.map((x) => x.nilai).sort(), [60, 82.5]);
+  st = (await api('PUT', `/api/wali-mapel/${mtk}`, { pakai: false })).state;
+  assert.equal(st.wmapel.find((x) => x.id === mtk).pakai, false);
+  st = (await api('PUT', '/api/wali-nilai', { smt: 1, rows: [{ mapel: mtk, siswa: sis[1], nilai: null }] })).state;
+  assert.equal(st.wnilai.length, 1, 'nilai dikosongkan terhapus');
+  const r = await api('POST', '/api/restore', { state: st });
+  assert.equal(r.status, 200);
+  const baru = r.state.wmapel.find((x) => x.nama === 'Matematika');
+  assert.equal(baru.kkm, 70); assert.equal(baru.pakai, false); assert.equal(r.state.wnilai.length, 1); assert.equal(r.state.wmapel.find((x) => x.nama === 'Informatika').ajar !== null, true);
+  await srv.close();
+});
