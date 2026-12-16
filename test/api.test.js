@@ -615,3 +615,32 @@ test('KKM per mapel: bisa diatur, dikosongkan, divalidasi, dan ikut state', asyn
   assert.equal(st.mapel.find((x) => x.id === m).kkm, 73);
   await srv.close();
 });
+
+test('TP per tingkat kelas: TP kelas 10, 11, 12 tidak tercampur', async () => {
+  const { srv, api } = await boot();
+  const k10 = (await api('POST', '/api/kelas', { nama: '10 TKJ 1' })).id;
+  const k11 = (await api('POST', '/api/kelas', { nama: 'XI TKJ 1' })).id;
+  const m = (await api('POST', '/api/mapel', { nama: 'Bahasa Inggris' })).id;
+  const t10 = (await api('POST', '/api/cp', { mapel: m, nama: 'Greeting', tingkat: 10 })).id;
+  const t11 = (await api('POST', '/api/cp', { mapel: m, nama: 'Report', tingkat: 11 })).id;
+  const tAll = (await api('POST', '/api/cp', { mapel: m, nama: 'Umum' })).id;
+  let st = (await api('GET', '/api/state')).state;
+  const byId = Object.fromEntries(st.mapel.find((x) => x.id === m).cp.map((c) => [c.id, c]));
+  assert.equal(byId[t10].tingkat, 10); assert.equal(byId[t11].tingkat, 11); assert.equal(byId[tAll].tingkat, 0);
+  assert.equal(byId[t10].kode, 'TP-1'); assert.equal(byId[t11].kode, 'TP-1', 'nomor TP dihitung per tingkat');
+  assert.notEqual(byId[tAll].kode, byId[t10].kode, 'kode TP semua kelas tidak sama dengan TP kelas 10');
+  assert.notEqual(byId[tAll].kode, byId[t11].kode, 'kode TP semua kelas tidak sama dengan TP kelas 11');
+  assert.equal((await api('POST', '/api/cp', { mapel: m, nama: 'X', tingkat: 99 })).status, 400);
+  assert.equal((await api('PUT', `/api/cp/${t10}`, { tingkat: 12 })).state.mapel[0].cp.find((c) => c.id === t10).tingkat, 12);
+  await api('PUT', `/api/cp/${t10}`, { tingkat: 10 });
+  const a10 = (await api('POST', '/api/ajar', { kelas: k10, mapel: m })).state.ajar.find((x) => x.kelas === k10).id;
+  const sis = (await api('POST', '/api/siswa/import', { kelas: k10, rows: [{ nama: 'Ani' }] })).state.siswa[0].id;
+  const body = { aj: a10, tgl: '2026-08-01', jenis: 'fm', nilai: { [sis]: 80 } };
+  assert.equal((await api('POST', '/api/penilaian', { ...body, cps: [t10, tAll] })).status, 200, 'TP kelas 10 dan TP umum boleh');
+  assert.equal((await api('POST', '/api/penilaian', { ...body, uid: 'x2', cps: [t11] })).status, 400, 'TP kelas 11 ditolak di kelas 10');
+  // cadangan dipulihkan: tingkat ikut
+  st = (await api('GET', '/api/state')).state;
+  const r = await api('POST', '/api/restore', { state: st });
+  assert.equal(r.status, 200); assert.equal(r.state.mapel.find((x) => x.nama === 'Bahasa Inggris').cp.find((c) => c.nama === 'Report').tingkat, 11);
+  await srv.close();
+});
