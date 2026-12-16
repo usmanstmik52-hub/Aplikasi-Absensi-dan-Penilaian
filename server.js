@@ -467,11 +467,26 @@ function start(opts = {}) {
     return { mode: getP('tampil_mode') === 'wali' ? 'wali' : 'mapel', wbatas: o };
   };
   const tampilan = () => ({ logo: getP('tampil_logo'), sekolah: getP('tampil_sekolah'), ...temaTersimpan(), ...prefTersimpan() });
+  // Halaman login dibuka sebelum ada sesi, jadi temanya selalu dibaca dari database lokal.
+  // Bila tema diubah saat masuk lewat akun Google (database akun terpisah), salin juga
+  // ke database lokal supaya halaman login ikut berubah di peluncuran berikutnya.
+  const cerminTema = (ws) => {
+    if (!ws || ws === legacy || ws.store === legacy.store) return;
+    try {
+      const t = denganToko(ws.store, temaTersimpan);
+      if (!t.tema) return;
+      denganToko(legacy.store, () => {
+        if (getP('tampil_tema') !== t.tema) setP('tampil_tema', t.tema);
+        if (getP('tampil_pal') !== t.pal) setP('tampil_pal', t.pal);
+      });
+    } catch (e) { logErr(e); /* tema login hanya tambahan; jangan ganggu permintaan utama */ }
+  };
 
   const lokalPunyaData = () => { try { return ['kelas', 'mapel', 'siswa'].some((t) => legacy.store.get(`SELECT COUNT(*) AS n FROM ${t}`).n > 0); } catch { return false; } };
   R('GET', '/api/publik', ({ req }) => {
     const se = sesiDari(req), a = denganToko(legacy.store, akun);
     const g = !!se && se.ws.jenis === 'google', masuk = !!se && (g || !!a.nama);
+    if (g) cerminTema(se.ws); // pengguna yang sudah memilih tema sebelum perbaikan ini ikut tersalin
     return {
       ok: true, terdaftar: !!a.nama, lokalAda: lokalPunyaData(), masuk, jenis: masuk ? se.ws.jenis : '', nama: masuk ? (g ? se.ws.nama : a.nama) : '', email: masuk && g ? se.ws.email : '',
       guru: masuk ? getP('tampil_guru') : '', versi: VERSI, google: { dikonfigurasi: !!oauth, akun: tokens.daftar() }, ...tampilan(),
@@ -536,7 +551,7 @@ function start(opts = {}) {
     gagal.n = 0; gagal.sampai = 0;
     return { ok: true, kodePemulihan: s.tx(() => simpanKode()) };
   });
-  R('PUT', '/api/tampilan', ({ body: b }) => {
+  R('PUT', '/api/tampilan', ({ body: b, ws }) => {
     s.tx(() => {
       if (b.sekolah !== undefined) {
         const v = typeof b.sekolah === 'string' ? b.sekolah.replace(/\s+/g, ' ').trim() : bad('Nama sekolah harus berupa teks');
@@ -573,6 +588,7 @@ function start(opts = {}) {
       if (b.logo === null) s.run("DELETE FROM pengaturan WHERE k='tampil_logo'");
       else if (b.logo !== undefined) setP('tampil_logo', cleanLogo(b.logo));
     });
+    cerminTema(ws);
     return { ok: true, ...tampilan(), guru: getP('tampil_guru') };
   });
 
