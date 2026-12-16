@@ -119,9 +119,9 @@ function cleanLogo(v) {
 function getState(s) {
   const mapel = s.all('SELECT id,nama,kkm FROM mapel ORDER BY rowid').map((m) => ({ id: m.id, nama: m.nama, kkm: m.kkm == null ? null : Number(m.kkm), cp: [] }));
   const mById = new Map(mapel.map((m) => [m.id, m]));
-  s.all('SELECT id,mapel_id,kode,nama,isi,ok,kurang,smt,ta FROM cp ORDER BY rowid').forEach((c) => {
+  s.all('SELECT id,mapel_id,kode,nama,isi,ok,kurang,smt,ta,tingkat FROM cp ORDER BY rowid').forEach((c) => {
     const m = mById.get(c.mapel_id);
-    if (m) m.cp.push({ id: c.id, kode: c.kode, nama: c.nama, isi: c.isi, ok: c.ok, kurang: c.kurang, smt: c.smt, ta: c.ta });
+    if (m) m.cp.push({ id: c.id, kode: c.kode, nama: c.nama, isi: c.isi, ok: c.ok, kurang: c.kurang, smt: c.smt, ta: c.ta, tingkat: c.tingkat });
   });
   const log = s.all('SELECT id,ajar_id,tgl,jenis FROM penilaian ORDER BY rowid').map((p) => ({ id: p.id, aj: p.ajar_id, tgl: p.tgl, jenis: p.jenis, cps: [], nilai: {} }));
   const lById = new Map(log.map((l) => [l.id, l]));
@@ -172,8 +172,9 @@ function parsePenilaian(s, b, aj) {
   const tgl = validDate(b.tgl);
   if (!JENIS.includes(b.jenis)) bad('Jenis penilaian tidak valid');
   const cps = Array.isArray(b.cps) ? [...new Set(b.cps.map(String))] : [];
-  const validCp = new Set(s.all('SELECT id FROM cp WHERE mapel_id=?', aj.mapel_id).map((r) => r.id));
-  for (const c of cps) if (!validCp.has(c)) bad('TP yang dipilih bukan milik mata pelajaran ini');
+  const tk = tingkatKelas((s.get('SELECT nama FROM kelas WHERE id=?', aj.kelas_id) || {}).nama);
+  const validCp = new Set(s.all('SELECT id,tingkat FROM cp WHERE mapel_id=?', aj.mapel_id).filter((r) => !r.tingkat || tk == null || r.tingkat === tk).map((r) => r.id));
+  for (const c of cps) if (!validCp.has(c)) bad('TP yang dipilih bukan milik mata pelajaran dan tingkat kelas ini');
   if (!b.nilai || typeof b.nilai !== 'object' || Array.isArray(b.nilai)) bad('Nilai wajib diisi');
   const entries = Object.entries(b.nilai);
   if (entries.length > 2000) bad('Terlalu banyak data nilai');
@@ -196,6 +197,16 @@ const ajarAda = (s, id) => s.get('SELECT id,kelas_id,mapel_id FROM ajar WHERE id
 /* ---------- pemulihan / impor seluruh data ---------- */
 function wipe(s) {
   ['wali_rekap', 'riwayat_kelas', 'wali_kelas', 'absensi_manual', 'absensi', 'nilai', 'penilaian_cp', 'penilaian', 'ajar', 'siswa', 'cp', 'mapel', 'kelas'].forEach((t) => s.run(`DELETE FROM ${t}`));
+}
+const cekTingkat = (v) => (Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 13 ? Number(v) : bad('Tingkat kelas TP tidak valid'));
+const ROMAWI = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12, XIII: 13 };
+// Tingkat dari nama kelas: "10 TKJ 1", "X TKJ 1", "Kelas 7A" -> 10 / 10 / 7. Tidak terbaca -> null (semua TP boleh dipakai).
+function tingkatKelas(nama) {
+  const t = String(nama || '').trim().replace(/^kelas\s*/i, '');
+  let m = t.match(/^(\d{1,2})(?!\d)/);
+  if (m) { const n = Number(m[1]); return n >= 1 && n <= 13 ? n : null; }
+  m = t.match(/^(XIII|XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I)(?![A-Za-z])/i);
+  return m ? ROMAWI[m[1].toUpperCase()] : null;
 }
 const cekSmt = (v) => ([0, 1, 2].includes(Number(v)) ? Number(v) : bad('Semester TP tidak valid'));
 
@@ -238,18 +249,18 @@ function importState(s, st) {
     if (mid) W(`Mapel ganda "${nama}" digabung`);
     else { mid = take(used.mapel, m.id); s.run('INSERT INTO mapel(id,nama,kkm) VALUES(?,?,?)', mid, nama, (m.kkm != null && m.kkm !== '' && isFinite(Number(m.kkm)) && Number(m.kkm) >= 0 && Number(m.kkm) <= 100) ? Math.round(Number(m.kkm)) : null); mByName.set(low, mid); }
     mmap.set(String(m.id), mid);
-    const have = new Map(s.all('SELECT id,nama,smt,ta FROM cp WHERE mapel_id=?', mid).map((c) => [c.ta + '|' + c.smt + '|' + c.nama.toLowerCase(), c.id]));
+    const have = new Map(s.all('SELECT id,nama,smt,ta,tingkat FROM cp WHERE mapel_id=?', mid).map((c) => [c.ta + '|' + c.smt + '|' + c.tingkat + '|' + c.nama.toLowerCase(), c.id]));
     let n = have.size;
     for (const c of Array.isArray(m.cp) ? m.cp : []) {
       const cn = softName(c && c.nama);
       if (!cn) { W(`TP tanpa nama pada ${nama} dilewati`); continue; }
-      const smt = smtCadangan(st, c), ta = Number.isInteger(c.ta) && c.ta >= 2000 && c.ta <= 2100 ? c.ta : 0, kunci = ta + '|' + smt + '|' + cn.toLowerCase();
+      const smt = smtCadangan(st, c), ta = Number.isInteger(c.ta) && c.ta >= 2000 && c.ta <= 2100 ? c.ta : 0, tingkat = Number.isInteger(c.tingkat) && c.tingkat >= 0 && c.tingkat <= 13 ? c.tingkat : 0, kunci = ta + '|' + smt + '|' + tingkat + '|' + cn.toLowerCase();
       let cid = have.get(kunci);
       if (!cid) {
         n++;
         cid = take(used.cp, c.id);
-        s.run('INSERT INTO cp(id,mapel_id,kode,nama,isi,ok,kurang,smt,ta) VALUES(?,?,?,?,?,?,?,?,?)', cid, mid, softName(c.kode).replace(/^CP-(?=\d)/, 'TP-') || `TP-${n}`, cn.replace(/^CP (?=\d)/, 'TP '),
-          String(c.isi ?? '').slice(0, 2000), String(c.ok ?? '').slice(0, 2000), String(c.kurang ?? '').slice(0, 2000), smt, ta);
+        s.run('INSERT INTO cp(id,mapel_id,kode,nama,isi,ok,kurang,smt,ta,tingkat) VALUES(?,?,?,?,?,?,?,?,?,?)', cid, mid, softName(c.kode).replace(/^CP-(?=\d)/, 'TP-') || `TP-${n}`, cn.replace(/^CP (?=\d)/, 'TP '),
+          String(c.isi ?? '').slice(0, 2000), String(c.ok ?? '').slice(0, 2000), String(c.kurang ?? '').slice(0, 2000), smt, ta, tingkat);
         have.set(kunci, cid);
       }
       cmap.set(String(c.id), cid); cpMapel.set(cid, mid);
@@ -739,15 +750,17 @@ function start(opts = {}) {
       const nama = cleanName(b.nama, 'Nama TP', 200);
       const smt = b.smt === undefined ? 1 : cekSmt(b.smt);
       const ta = b.ta === undefined ? Number(defaultTahun().tahun.slice(0, 4)) : cekTa(b.ta);
-      const n = s.get('SELECT COUNT(*) AS n FROM cp WHERE mapel_id=? AND ta=? AND smt IN (0,?)', mid, ta, smt).n;
+      const tingkat = b.tingkat === undefined ? 0 : cekTingkat(b.tingkat);
+      const n = s.get('SELECT COUNT(*) AS n FROM cp WHERE mapel_id=? AND ta=? AND smt IN (0,?) AND tingkat=?', mid, ta, smt, tingkat).n;
       let kode = b.kode ? cleanName(b.kode, 'Kode TP', 30) : '';
       if (!kode) {
-        const kodes = new Set(s.all('SELECT kode FROM cp WHERE mapel_id=? AND ta=? AND smt IN (0,?)', mid, ta, smt).map((r) => r.kode));
+        // Kode tidak boleh sama dengan TP lain yang tampil bersamaan: TP "semua kelas" dibandingkan dengan semua tingkat, TP satu kelas dengan TP kelasnya sendiri dan TP "semua kelas".
+        const kodes = new Set(s.all('SELECT kode FROM cp WHERE mapel_id=? AND ta=? AND smt IN (0,?) AND (?=0 OR tingkat IN (0,?))', mid, ta, smt, tingkat, tingkat).map((r) => r.kode));
         let i = n + 1; while (kodes.has('TP-' + i)) i++;
         kode = 'TP-' + i;
       }
       const i = newId();
-      s.run('INSERT INTO cp(id,mapel_id,kode,nama,smt,ta) VALUES(?,?,?,?,?,?)', i, mid, kode, nama, smt, ta);
+      s.run('INSERT INTO cp(id,mapel_id,kode,nama,smt,ta,tingkat) VALUES(?,?,?,?,?,?,?)', i, mid, kode, nama, smt, ta, tingkat);
       return i;
     });
     return withState({ id });
@@ -756,12 +769,13 @@ function start(opts = {}) {
   R('POST', '/api/cp/salin', ({ body: b }) => {
     const jumlah = s.tx(() => {
       const mid = mustId(b.mapel, 'Mapel'), dariTa = cekTa(b.dariTa), keTa = cekTa(b.keTa), dariSmt = cekSmt(b.dariSmt), keSmt = cekSmt(b.keSmt);
-      const ada = new Set(s.all('SELECT nama FROM cp WHERE mapel_id=? AND ta=? AND smt IN (0,?)', mid, keTa, keSmt).map((r) => r.nama.toLowerCase()));
+      const ada = new Set(s.all('SELECT nama,tingkat FROM cp WHERE mapel_id=? AND ta=? AND smt IN (0,?)', mid, keTa, keSmt).map((r) => r.tingkat + '|' + r.nama.toLowerCase()));
       let n = 0;
       for (const c of s.all('SELECT * FROM cp WHERE mapel_id=? AND ta=? AND smt IN (0,?) ORDER BY rowid', mid, dariTa, dariSmt)) {
-        if (ada.has(c.nama.toLowerCase())) continue;
-        s.run('INSERT INTO cp(id,mapel_id,kode,nama,isi,ok,kurang,smt,ta) VALUES(?,?,?,?,?,?,?,?,?)', newId(), mid, c.kode, c.nama, c.isi, c.ok, c.kurang, keSmt, keTa);
-        ada.add(c.nama.toLowerCase()); n++;
+        const kunci = c.tingkat + '|' + c.nama.toLowerCase();
+        if (ada.has(kunci)) continue;
+        s.run('INSERT INTO cp(id,mapel_id,kode,nama,isi,ok,kurang,smt,ta,tingkat) VALUES(?,?,?,?,?,?,?,?,?,?)', newId(), mid, c.kode, c.nama, c.isi, c.ok, c.kurang, keSmt, keTa, c.tingkat);
+        ada.add(kunci); n++;
       }
       return n;
     });
@@ -778,8 +792,9 @@ function start(opts = {}) {
         ok: b.ok !== undefined ? cleanText(b.ok, 'Deskripsi tercapai') : c.ok,
         kurang: b.kurang !== undefined ? cleanText(b.kurang, 'Deskripsi perlu ditingkatkan') : c.kurang,
         smt: b.smt !== undefined ? cekSmt(b.smt) : c.smt,
+        tingkat: b.tingkat !== undefined ? cekTingkat(b.tingkat) : c.tingkat,
       };
-      s.run('UPDATE cp SET kode=?,nama=?,isi=?,ok=?,kurang=?,smt=? WHERE id=?', v.kode, v.nama, v.isi, v.ok, v.kurang, v.smt, params.id);
+      s.run('UPDATE cp SET kode=?,nama=?,isi=?,ok=?,kurang=?,smt=?,tingkat=? WHERE id=?', v.kode, v.nama, v.isi, v.ok, v.kurang, v.smt, v.tingkat, params.id);
     });
     return withState();
   });

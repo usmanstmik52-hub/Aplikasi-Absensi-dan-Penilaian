@@ -28,7 +28,8 @@ CREATE TABLE cp(
   kode TEXT NOT NULL DEFAULT '', nama TEXT NOT NULL,
   isi TEXT NOT NULL DEFAULT '', ok TEXT NOT NULL DEFAULT '', kurang TEXT NOT NULL DEFAULT '',
   smt INTEGER NOT NULL DEFAULT 1 CHECK(smt IN (0,1,2)),
-  ta INTEGER NOT NULL DEFAULT 0);
+  ta INTEGER NOT NULL DEFAULT 0,
+  tingkat INTEGER NOT NULL DEFAULT 0 CHECK(tingkat BETWEEN 0 AND 13));
 CREATE TABLE siswa(
   id TEXT PRIMARY KEY,
   kelas_id TEXT NOT NULL REFERENCES kelas(id) ON DELETE CASCADE,
@@ -117,7 +118,7 @@ function isiTahunCp(s) {
     s.run('UPDATE cp SET ta=? WHERE id=?', tahun[0] ?? bawaan, c.id);
     for (const y of tahun.slice(1)) {
       const id = crypto.randomBytes(6).toString('hex');
-      s.run('INSERT INTO cp(id,mapel_id,kode,nama,isi,ok,kurang,smt,ta) SELECT ?,mapel_id,kode,nama,isi,ok,kurang,smt,? FROM cp WHERE id=?', id, y, c.id);
+      s.run('INSERT INTO cp(id,mapel_id,kode,nama,isi,ok,kurang,smt,ta,tingkat) SELECT ?,mapel_id,kode,nama,isi,ok,kurang,smt,?,tingkat FROM cp WHERE id=?', id, y, c.id);
       s.run(`UPDATE penilaian_cp SET cp_id=? WHERE cp_id=? AND penilaian_id IN (SELECT id FROM penilaian WHERE ${TA('tgl')}=?)`, id, c.id, y);
     }
   }
@@ -142,7 +143,7 @@ class Store {
   }
   migrate() {
     let v = Number(Object.values(this.get('PRAGMA user_version'))[0]);
-    if (v > 10) throw new Error('Database dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi.');
+    if (v > 11) throw new Error('Database dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi.');
     const ins = (k, val) => this.run('INSERT OR IGNORE INTO pengaturan(k,v) VALUES(?,?)', k, String(val));
     if (v === 0) {
       this.tx(() => {
@@ -153,7 +154,7 @@ class Store {
         ins('tahun', d.tahun); ins('semester', d.semester); ins('kkm', 75);
         ins('bobot_fm', 20); ins('bobot_sm', 30); ins('bobot_st', 20); ins('bobot_sa', 30);
         Object.entries(POIN_DEFAULT).forEach(([k, val]) => ins(k, val));
-        this.db.exec('PRAGMA user_version=10');
+        this.db.exec('PRAGMA user_version=11');
       });
       return;
     }
@@ -172,6 +173,11 @@ class Store {
       // Salinan database sebelum KKM per mata pelajaran ditambahkan (versi 10).
       const salinan10 = this.file.replace(/\.db$/, '') + '.sebelum-v10.db';
       if (!fs.existsSync(salinan10)) this.snapshotTo(salinan10);
+    }
+    if (v < 11) {
+      // Salinan database sebelum TP per tingkat kelas ditambahkan (versi 11).
+      const salinan11 = this.file.replace(/\.db$/, '') + '.sebelum-v11.db';
+      if (!fs.existsSync(salinan11)) this.snapshotTo(salinan11);
     }
     if (v === 1) {
       // v2: status absensi bertambah 'B' (bolos). SQLite tidak bisa mengubah CHECK, jadi tabel dibangun ulang.
@@ -272,6 +278,14 @@ CREATE INDEX penilaian_ajar ON penilaian(ajar_id);`);
       this.tx(() => {
         if (!this.all('PRAGMA table_info(mapel)').some((c) => c.name === 'kkm')) this.db.exec('ALTER TABLE mapel ADD COLUMN kkm INTEGER CHECK(kkm IS NULL OR (kkm >= 0 AND kkm <= 100))');
         this.db.exec('PRAGMA user_version=10');
+      });
+      v = 10;
+    }
+    if (v === 10) {
+      // v11: TP per tingkat kelas (tingkat: 0 = semua kelas, 10 = kelas 10, dst.) agar TP kelas 10, 11, dan 12 tidak tercampur.
+      this.tx(() => {
+        this.tambahKolomCp('tingkat', 'INTEGER NOT NULL DEFAULT 0 CHECK(tingkat BETWEEN 0 AND 13)');
+        this.db.exec('PRAGMA user_version=11');
       });
     }
   }
