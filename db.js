@@ -87,6 +87,22 @@ CREATE TABLE IF NOT EXISTS riwayat_kelas(
   kelas_id TEXT NOT NULL REFERENCES kelas(id) ON DELETE CASCADE,
   PRIMARY KEY(siswa_id, ta));
 `;
+const WALI2_SQL = `CREATE TABLE IF NOT EXISTS wali_mapel(
+  id TEXT PRIMARY KEY,
+  kelas_id TEXT NOT NULL REFERENCES kelas(id) ON DELETE CASCADE,
+  ta INTEGER NOT NULL,
+  nama TEXT NOT NULL COLLATE NOCASE,
+  kkm INTEGER CHECK(kkm IS NULL OR (kkm BETWEEN 0 AND 100)),
+  ajar_id TEXT REFERENCES ajar(id) ON DELETE SET NULL,
+  pakai INTEGER NOT NULL DEFAULT 1 CHECK(pakai IN (0,1)),
+  UNIQUE(kelas_id, ta, nama));
+CREATE TABLE IF NOT EXISTS wali_nilai(
+  wmapel_id TEXT NOT NULL REFERENCES wali_mapel(id) ON DELETE CASCADE,
+  siswa_id TEXT NOT NULL REFERENCES siswa(id) ON DELETE CASCADE,
+  smt INTEGER NOT NULL CHECK(smt IN (1,2)),
+  nilai REAL NOT NULL CHECK(nilai BETWEEN 0 AND 100),
+  PRIMARY KEY(wmapel_id, siswa_id, smt));
+`;
 const MANUAL_SQL = `CREATE TABLE IF NOT EXISTS absensi_manual(
   ajar_id TEXT NOT NULL REFERENCES ajar(id) ON DELETE CASCADE,
   siswa_id TEXT NOT NULL REFERENCES siswa(id) ON DELETE CASCADE,
@@ -143,18 +159,19 @@ class Store {
   }
   migrate() {
     let v = Number(Object.values(this.get('PRAGMA user_version'))[0]);
-    if (v > 11) throw new Error('Database dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi.');
+    if (v > 12) throw new Error('Database dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi.');
     const ins = (k, val) => this.run('INSERT OR IGNORE INTO pengaturan(k,v) VALUES(?,?)', k, String(val));
     if (v === 0) {
       this.tx(() => {
         this.db.exec(SCHEMA);
         this.db.exec(MANUAL_SQL);
         this.db.exec(WALI_SQL);
+        this.db.exec(WALI2_SQL);
         const d = defaultTahun();
         ins('tahun', d.tahun); ins('semester', d.semester); ins('kkm', 75);
         ins('bobot_fm', 20); ins('bobot_sm', 30); ins('bobot_st', 20); ins('bobot_sa', 30);
         Object.entries(POIN_DEFAULT).forEach(([k, val]) => ins(k, val));
-        this.db.exec('PRAGMA user_version=11');
+        this.db.exec('PRAGMA user_version=12');
       });
       return;
     }
@@ -174,10 +191,10 @@ class Store {
       const salinan10 = this.file.replace(/\.db$/, '') + '.sebelum-v10.db';
       if (!fs.existsSync(salinan10)) this.snapshotTo(salinan10);
     }
-    if (v < 11) {
-      // Salinan database sebelum TP per tingkat kelas ditambahkan (versi 11).
-      const salinan11 = this.file.replace(/\.db$/, '') + '.sebelum-v11.db';
-      if (!fs.existsSync(salinan11)) this.snapshotTo(salinan11);
+    if (v < 12) {
+      // Salinan database sebelum TP per tingkat kelas (v11) dan nilai mapel wali kelas (v12) ditambahkan.
+      const salinan12 = this.file.replace(/\.db$/, '') + (v < 11 ? '.sebelum-v11.db' : '.sebelum-v12.db');
+      if (!fs.existsSync(salinan12)) this.snapshotTo(salinan12);
     }
     if (v === 1) {
       // v2: status absensi bertambah 'B' (bolos). SQLite tidak bisa mengubah CHECK, jadi tabel dibangun ulang.
@@ -286,6 +303,14 @@ CREATE INDEX penilaian_ajar ON penilaian(ajar_id);`);
       this.tx(() => {
         this.tambahKolomCp('tingkat', 'INTEGER NOT NULL DEFAULT 0 CHECK(tingkat BETWEEN 0 AND 13)');
         this.db.exec('PRAGMA user_version=11');
+      });
+      v = 11;
+    }
+    if (v === 11) {
+      // v12: nilai mata pelajaran untuk wali kelas (daftar mapel kelas, nilai manual, pilihan mapel yang dirata-ratakan).
+      this.tx(() => {
+        this.db.exec(WALI2_SQL);
+        this.db.exec('PRAGMA user_version=12');
       });
     }
   }

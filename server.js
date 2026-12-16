@@ -150,6 +150,8 @@ function getState(s) {
     absen: [...abMap.values()],
     wali: s.all('SELECT ta,kelas_id FROM wali_kelas ORDER BY ta').map((r) => ({ ta: r.ta, kelas: r.kelas_id })),
     riwayat: s.all('SELECT siswa_id,ta,kelas_id FROM riwayat_kelas ORDER BY ta').map((r) => ({ siswa: r.siswa_id, ta: r.ta, kelas: r.kelas_id })),
+    wmapel: s.all('SELECT id,kelas_id,ta,nama,kkm,ajar_id,pakai FROM wali_mapel ORDER BY rowid').map((r) => ({ id: r.id, kelas: r.kelas_id, ta: r.ta, nama: r.nama, kkm: r.kkm, ajar: r.ajar_id, pakai: !!r.pakai })),
+    wnilai: s.all('SELECT wmapel_id,siswa_id,smt,nilai FROM wali_nilai ORDER BY rowid').map((r) => ({ mapel: r.wmapel_id, siswa: r.siswa_id, smt: r.smt, nilai: r.nilai })),
     wrekap: s.all('SELECT siswa_id,ta,smt,s,i,a,langgar,bolos,catatan FROM wali_rekap ORDER BY rowid').map((r) => ({ siswa: r.siswa_id, ta: r.ta, smt: r.smt, S: r.s, I: r.i, A: r.a, P: r.langgar, B: r.bolos, catatan: r.catatan })),
   };
 }
@@ -196,7 +198,7 @@ const ajarAda = (s, id) => s.get('SELECT id,kelas_id,mapel_id FROM ajar WHERE id
 
 /* ---------- pemulihan / impor seluruh data ---------- */
 function wipe(s) {
-  ['wali_rekap', 'riwayat_kelas', 'wali_kelas', 'absensi_manual', 'absensi', 'nilai', 'penilaian_cp', 'penilaian', 'ajar', 'siswa', 'cp', 'mapel', 'kelas'].forEach((t) => s.run(`DELETE FROM ${t}`));
+  ['wali_nilai', 'wali_mapel', 'wali_rekap', 'riwayat_kelas', 'wali_kelas', 'absensi_manual', 'absensi', 'nilai', 'penilaian_cp', 'penilaian', 'ajar', 'siswa', 'cp', 'mapel', 'kelas'].forEach((t) => s.run(`DELETE FROM ${t}`));
 }
 const cekTingkat = (v) => (Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 13 ? Number(v) : bad('Tingkat kelas TP tidak valid'));
 const ROMAWI = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12, XIII: 13 };
@@ -341,6 +343,17 @@ function importState(s, st) {
   if (typeof st.semester === 'string' && st.semester.trim()) set('semester', st.semester.trim().slice(0, 20));
   const kkm = Number(st.kkm); if (isFinite(kkm) && kkm >= 0 && kkm <= 100) set('kkm', kkm);
   for (const k of ['fm', 'sm', 'st', 'sa']) { const b = Number(st.bobot && st.bobot[k]); if (isFinite(b) && b >= 0 && b <= 100) set('bobot_' + k, b); }
+  const wmap = new Map();
+  for (const w of Array.isArray(st.wmapel) ? st.wmapel : []) {
+    const kid = kmap.get(String(w && w.kelas)), nama = String(w && w.nama || '').trim().slice(0, 120);
+    if (!kid || !nama || !taOk(w.ta)) continue;
+    const id = newId(), kk = Number(w.kkm), aid = amap.get(String(w.ajar)) || null;
+    try { s.run('INSERT INTO wali_mapel(id,kelas_id,ta,nama,kkm,ajar_id,pakai) VALUES(?,?,?,?,?,?,?)', id, kid, w.ta, nama, Number.isInteger(kk) && kk >= 0 && kk <= 100 ? kk : null, aid, w.pakai === false ? 0 : 1); wmap.set(String(w.id), id); } catch (_) { /* nama ganda diabaikan */ }
+  }
+  for (const n of Array.isArray(st.wnilai) ? st.wnilai : []) {
+    const wid = wmap.get(String(n && n.mapel)), sid = smap.get(String(n && n.siswa)), v = Number(n && n.nilai);
+    if (wid && sid && [1, 2].includes(n.smt) && isFinite(v) && v >= 0 && v <= 100) s.run('INSERT OR REPLACE INTO wali_nilai(wmapel_id,siswa_id,smt,nilai) VALUES(?,?,?,?)', wid, sid, n.smt, Math.round(v * 100) / 100);
+  }
   const c = (t) => s.get(`SELECT COUNT(*) AS n FROM ${t}`).n;
   return { ringkasan: { kelas: c('kelas'), mapel: c('mapel'), cp: c('cp'), siswa: c('siswa'), ajar: c('ajar'), penilaian: nPen, absensi: c('absensi') }, peringatan: warn };
 }
@@ -833,6 +846,67 @@ function start(opts = {}) {
         const v = { s: angka(r.S, lama.s), i: angka(r.I, lama.i), a: angka(r.A, lama.a), p: angka(r.P, lama.langgar), b: angka(r.B, lama.bolos), catatan: r.catatan === undefined ? lama.catatan : String(r.catatan ?? '').trim().slice(0, 1000) };
         if (!v.s && !v.i && !v.a && !v.p && !v.b && !v.catatan) s.run('DELETE FROM wali_rekap WHERE siswa_id=? AND ta=? AND smt=?', r.siswa, ta, smt);
         else s.run('INSERT OR REPLACE INTO wali_rekap(siswa_id,ta,smt,s,i,a,langgar,bolos,catatan) VALUES(?,?,?,?,?,?,?,?,?)', r.siswa, ta, smt, v.s, v.i, v.a, v.p, v.b, v.catatan);
+      }
+    });
+    return withState();
+  });
+  // Nilai mata pelajaran untuk wali kelas: daftar mapel kelas (termasuk mapel guru lain), nilai manual, dan pilihan mapel yang dirata-ratakan.
+  const wmAda = (id) => s.get('SELECT id,kelas_id,ta,nama,kkm,ajar_id,pakai FROM wali_mapel WHERE id=?', mustId(id, 'Mata pelajaran')) || bad('Mata pelajaran kelas tidak ditemukan', 404);
+  const cekKkmW = (v) => { if (v === undefined || v === null || v === '') return null; const n = Number(v); return Number.isInteger(n) && n >= 0 && n <= 100 ? n : bad('KKM harus bilangan bulat 0 sampai 100'); };
+  R('POST', '/api/wali-mapel/sinkron', ({ body: b }) => {
+    s.tx(() => {
+      const ta = cekTa(b.ta), kid = mustId(b.kelas, 'Kelas');
+      if (!s.get('SELECT 1 AS x FROM kelas WHERE id=?', kid)) bad('Kelas tidak ditemukan', 404);
+      for (const a of s.all('SELECT a.id,m.nama FROM ajar a JOIN mapel m ON m.id=a.mapel_id WHERE a.kelas_id=? ORDER BY a.rowid', kid)) {
+        if (s.get('SELECT 1 AS x FROM wali_mapel WHERE ajar_id=? AND ta=?', a.id, ta)) continue;
+        const sama = s.get('SELECT id FROM wali_mapel WHERE kelas_id=? AND ta=? AND nama=? AND ajar_id IS NULL', kid, ta, a.nama);
+        if (sama) s.run('UPDATE wali_mapel SET ajar_id=? WHERE id=?', a.id, sama.id);
+        else if (!s.get('SELECT 1 AS x FROM wali_mapel WHERE kelas_id=? AND ta=? AND nama=?', kid, ta, a.nama)) s.run('INSERT INTO wali_mapel(id,kelas_id,ta,nama,kkm,ajar_id,pakai) VALUES(?,?,?,?,NULL,?,1)', newId(), kid, ta, a.nama, a.id);
+      }
+    });
+    return withState();
+  });
+  R('POST', '/api/wali-mapel', ({ body: b }) => {
+    const id = newId();
+    s.tx(() => {
+      const ta = cekTa(b.ta), kid = mustId(b.kelas, 'Kelas');
+      if (!s.get('SELECT 1 AS x FROM kelas WHERE id=?', kid)) bad('Kelas tidak ditemukan', 404);
+      const nama = cleanName(b.nama, 'Nama mata pelajaran');
+      if (s.get('SELECT 1 AS x FROM wali_mapel WHERE kelas_id=? AND ta=? AND nama=?', kid, ta, nama)) bad('Mata pelajaran itu sudah ada di daftar kelas ini', 409);
+      if (s.get('SELECT COUNT(*) AS n FROM wali_mapel WHERE kelas_id=? AND ta=?', kid, ta).n >= 40) bad('Maksimal 40 mata pelajaran per kelas');
+      s.run('INSERT INTO wali_mapel(id,kelas_id,ta,nama,kkm,ajar_id,pakai) VALUES(?,?,?,?,?,NULL,1)', id, kid, ta, nama, cekKkmW(b.kkm));
+    });
+    return withState({ id });
+  });
+  R('PUT', '/api/wali-mapel/:id', ({ params, body: b }) => {
+    s.tx(() => {
+      const w = wmAda(params.id);
+      const nama = b.nama !== undefined && !w.ajar_id ? cleanName(b.nama, 'Nama mata pelajaran') : w.nama;
+      if (nama.toLowerCase() !== w.nama.toLowerCase() && s.get('SELECT 1 AS x FROM wali_mapel WHERE kelas_id=? AND ta=? AND nama=? AND id<>?', w.kelas_id, w.ta, nama, w.id)) bad('Mata pelajaran itu sudah ada di daftar kelas ini', 409);
+      s.run('UPDATE wali_mapel SET nama=?,kkm=?,pakai=? WHERE id=?', nama, b.kkm !== undefined ? cekKkmW(b.kkm) : w.kkm, b.pakai === undefined ? w.pakai : (b.pakai ? 1 : 0), w.id);
+    });
+    return withState();
+  });
+  R('DELETE', '/api/wali-mapel/:id', ({ params }) => {
+    s.tx(() => {
+      const w = wmAda(params.id);
+      if (w.ajar_id) bad('Mapel yang Anda ajar tidak bisa dihapus dari daftar; hilangkan centang "Ikut rata-rata" agar tidak dihitung', 409);
+      s.run('DELETE FROM wali_mapel WHERE id=?', w.id);
+    });
+    return withState();
+  });
+  R('PUT', '/api/wali-nilai', ({ body: b }) => {
+    s.tx(() => {
+      const smt = cekSmtWali(b.smt);
+      if (!Array.isArray(b.rows) || b.rows.length > 5000) bad('Data nilai tidak valid');
+      for (const r of b.rows) {
+        if (!r || typeof r !== 'object') bad('Data nilai tidak valid');
+        const w = wmAda(r.mapel), sw = s.get('SELECT kelas_id FROM siswa WHERE id=?', r.siswa);
+        if (!sw) bad('Siswa tidak ditemukan', 404);
+        if (r.nilai === null || r.nilai === '' || r.nilai === undefined) { s.run('DELETE FROM wali_nilai WHERE wmapel_id=? AND siswa_id=? AND smt=?', w.id, r.siswa, smt); continue; }
+        const n = Number(r.nilai);
+        if (!isFinite(n) || n < 0 || n > 100) bad('Nilai harus berupa angka 0 sampai 100');
+        s.run('INSERT OR REPLACE INTO wali_nilai(wmapel_id,siswa_id,smt,nilai) VALUES(?,?,?,?)', w.id, r.siswa, smt, Math.round(n * 100) / 100);
       }
     });
     return withState();
