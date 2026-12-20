@@ -22,6 +22,8 @@ const TABEL = [
   { t: 'absensi_manual', pk: ['ajar_id', 'siswa_id'], fk: { ajar_id: 'ajar', siswa_id: 'siswa' } },
   { t: 'wali_kelas', pk: ['ta'], fk: { kelas_id: 'kelas' } },
   { t: 'wali_rekap', pk: ['siswa_id', 'ta', 'smt'], fk: { siswa_id: 'siswa' } },
+  { t: 'wali_mapel', pk: ['id'], fk: { kelas_id: 'kelas' }, fkNull: { ajar_id: 'ajar' } },
+  { t: 'wali_nilai', pk: ['wmapel_id', 'siswa_id', 'smt'], fk: { wmapel_id: 'wali_mapel', siswa_id: 'siswa' } },
   { t: 'riwayat_kelas', pk: ['siswa_id', 'ta'], fk: { siswa_id: 'siswa', kelas_id: 'kelas' } },
   { t: 'pengaturan', pk: ['k'] },
 ];
@@ -84,7 +86,7 @@ function rapikan(M) {
   const ganti = (induk, peta) => {
     if (!peta.size) return;
     for (const sp of TABEL) {
-      const kolom = Object.entries(sp.fk || {}).filter(([, p]) => p === induk).map(([c]) => c);
+      const kolom = Object.entries({ ...(sp.fk || {}), ...(sp.fkNull || {}) }).filter(([, p]) => p === induk).map(([c]) => c);
       if (!kolom.length) continue;
       const baru = new Map();
       for (const k of urut(M[sp.t])) {
@@ -112,8 +114,18 @@ function rapikan(M) {
   unik('kelas', (r) => String(r.nama).toLowerCase());
   unik('mapel', (r) => String(r.nama).toLowerCase());
   unik('ajar', (r) => r.kelas_id + SEP + r.mapel_id);
+  unik('wali_mapel', (r) => r.kelas_id + SEP + r.ta + SEP + String(r.nama).toLowerCase());
   unik('siswa', (r) => (r.nisn ? String(r.nisn) : null));
   unik('penilaian', (r) => (r.uid ? String(r.uid) : null), false);
+  // Kolom induk yang boleh kosong (mis. mapel wali kelas yang tidak terhubung ke mapel ajar): bila induknya hilang, diputus, bukan dibuang.
+  for (const sp of TABEL) {
+    for (const [c, p] of Object.entries(sp.fkNull || {})) {
+      for (const [k, e] of [...M[sp.t]]) {
+        const v = e.r[c];
+        if (v != null && !M[p].has(String(v))) { const r = { ...e.r, [c]: null }; M[sp.t].set(k, { r, s: sigRow(r) }); }
+      }
+    }
+  }
   for (const sp of TABEL) {
     if (!sp.fk) continue;
     for (const [k, e] of [...M[sp.t]]) {
