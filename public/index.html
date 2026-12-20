@@ -645,6 +645,7 @@ function whadirHtml(){return wGate((k,ss)=>`<div class="card"><p class="hint">Is
 let _wb={A:3,I:5,S:5};const wBatas=()=>_wb;
 const wBatasSet=(k,v)=>{const b=wBatas(),n=Math.max(1,Math.min(999,parseInt(v,10)||b[k]));b[k]=n;api('PUT','/api/tampilan',{wbatas:{[k]:n}}).catch(x=>toast(x.message||'Batas gagal disimpan',5000,true));render()};
 const daftarTxt=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' dan '+a[a.length-1];
+const wRank=(k,s)=>{const rows=sis(k).map(x=>({s:x,v:wRata(k,x)}));urut(rows);const m=rows.find(x=>x.s.id===s.id);return m&&m.v!=null?{no:m.no,n:rows.filter(x=>x.v!=null).length,v:m.v}:null};
 const wNama=n=>{const a=String(n||'').split(/[\s.]+/).filter(Boolean),lewati=/^(muh|muhamm?ad|moh|mohamm?ad|m|la|wa|ode|andi|siti|st|nur|abd|abdul|i|ni)$/i;
  const x=a.find(w=>!lewati.test(w))||a.join(' ');return x?x.charAt(0).toUpperCase()+x.slice(1).toLowerCase():''};
 function wAuto(k,s,ka){const aj=S.ajar.filter(a=>a.kelas===k),w=wrOf(s.id),B=wBatas(),L=wmL(k);
@@ -654,8 +655,8 @@ function wAuto(k,s,ka){const aj=S.ajar.filter(a=>a.kelas===k),w=wrOf(s.id),B=wBa
  const nama=wNama(s.nama),sapa=nama?'Ananda '+nama:'Ananda',h=[...String(s.id)].reduce((t,c)=>t+c.charCodeAt(0),0),pil=a=>a[h%a.length],seru=t=>nama?t+', '+nama:t;
  const angka=f=>String(Math.round(f)>=0?(f<Math.round(f)?Math.floor(f*10)/10:Math.round(f)):f).replace('.',',');
  const bw=nm.filter(x=>x.f<x.k).sort((a,b)=>a.f-b.f),top=[...nm].sort((a,b)=>b.f-a.f)[0],lengkap=nm.length===semua.length;
- const disiplin=w.B>0||w.P>0,hadir=w.B>0||w.A>0;
- const susun=maks=>{const P=[];
+ const disiplin=w.B>0||w.P>0,hadir=w.B>0||w.A>0,rk=nm.length?wRank(k,s):null,juara=rk&&rk.no>=1&&rk.no<=5?rk:null;
+ const susun=(maks,ringkas)=>{const P=[];
   if(!nm.length)P.push(`Berikut catatan kehadiran dan sikap ${sapa} pada semester ini.`);
   else if(!bw.length){
    P.push((lengkap?`${sapa} telah mencapai ketuntasan pada seluruh mata pelajaran semester ini`:`${sapa} telah tuntas pada mata pelajaran yang sudah dinilai`)+`, dengan hasil terbaik pada ${top.n} (${angka(top.f)}).`);
@@ -664,6 +665,8 @@ function wAuto(k,s,ka){const aj=S.ajar.filter(a=>a.kelas===k),w=wrOf(s.id),B=wBa
    P.push(top.f>=top.k?`${sapa} memiliki potensi yang baik, terlihat dari capaian pada ${top.n} (${angka(top.f)}).`:`${sapa} memiliki kesempatan besar untuk memperbaiki capaian belajarnya.`);
    const d=bw.slice(0,maks).map(x=>`${x.n} (${angka(x.f)}, KKM ${x.k})`);if(bw.length>maks)d.push(`${bw.length-maks} mata pelajaran lainnya`);
    P.push(`Capaian pada ${daftarTxt(d)} masih perlu ditingkatkan melalui belajar teratur, remedial, dan keberanian bertanya kepada guru.`)}
+  if(juara&&ringkas)P.push(`${sapa} meraih peringkat ${juara.no} dari ${juara.n} siswa. Selamat dan teruslah semangat.`);
+  else if(juara)P.push(pil([`Selamat dan apresiasi atas prestasinya: ${sapa} meraih peringkat ${juara.no} dari ${juara.n} siswa di kelas dengan rata-rata ${String(juara.v).replace('.',',')}. Prestasi ini patut dibanggakan dan menjadi teladan bagi teman-teman.`,`${sapa} berhasil meraih peringkat ${juara.no} dari ${juara.n} siswa dengan rata-rata ${String(juara.v).replace('.',',')}. Saya mengapresiasi kerja keras dan ketekunanmu; jadikan ini semangat untuk terus belajar.`]));
   if(w.B>0)P.push(`Tercatat ${w.B} kali bolos, yang merupakan pelanggaran berat dan perlu menjadi perhatian serius bersama orang tua/wali serta guru BK.`);
   if(w.A>0)P.push(`Terdapat ${w.A} hari tanpa keterangan${w.A>=B.A?', sehingga kedisiplinan kehadiran wajib segera diperbaiki':'; mohon tidak terulang'}.`);
   if(w.I>=B.I)P.push(`Izin sebanyak ${w.I} hari cukup memengaruhi pembelajaran; mohon dukungan orang tua/wali dalam memantau kehadiran.`);
@@ -676,7 +679,9 @@ function wAuto(k,s,ka){const aj=S.ajar.filter(a=>a.kelas===k),w=wrOf(s.id),B=wBa
   else P.push(pil([`${seru('Pertahankan')}, dan teruslah rajin belajar serta disiplin untuk meraih cita-citamu.`,`${seru('Teruslah rendah hati dan giat belajar')}; semoga prestasimu menjadi teladan bagi teman-teman.`]));
   return P.join(' ')};
  let m=4,t=susun(m);while(t.length>1000&&m>0)t=susun(--m);
- return t.slice(0,1000)}
+ if(t.length>1000)t=susun(0,true);
+ if(t.length>1000){t=t.slice(0,1000);const i=t.lastIndexOf('. ');if(i>0)t=t.slice(0,i+1)}
+ return t}
 const wKelasRata=k=>{const v=sis(k).map(s=>wRata(k,s)).filter(f=>f!=null);return v.length?mean(v):null};
 const wAutoSatu=once(async sid=>{const k=WK(),s=S.siswa.find(x=>x.id===sid),t=wAuto(k,s,wKelasRata(k));if(!t)return toast('Belum ada nilai atau data kehadiran untuk dibuatkan catatan.',4000,true);
  if(wrOf(sid).catatan&&!await ask('Catatan yang sudah ada akan diganti. Lanjutkan?'))return;
