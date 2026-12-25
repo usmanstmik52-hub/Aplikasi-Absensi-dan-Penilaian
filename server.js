@@ -139,6 +139,7 @@ function getState(s) {
   const absenM = s.all('SELECT ajar_id,siswa_id,h,s,i,a,b FROM absensi_manual WHERE h+s+i+a+b>0 ORDER BY rowid').map((r) => ({ aj: r.ajar_id, siswa: r.siswa_id, H: r.h, S: r.s, I: r.i, A: r.a, B: r.b }));
   return {
     tahun: p.tahun, semester: p.semester, kkm: Number(p.kkm),
+    periode: Number(p.tampil_periode) || null,
     poin: { H: poin('H', 0), S: poin('S', 0), I: poin('I', 1), A: poin('A', 5), B: poin('B', 5) },
     absenM,
     bobot: { fm: Number(p.bobot_fm), sm: Number(p.bobot_sm), st: Number(p.bobot_st), sa: Number(p.bobot_sa) },
@@ -575,6 +576,11 @@ function start(opts = {}) {
         if (b.mode !== 'mapel' && b.mode !== 'wali') bad('Mode harus guru mapel atau wali kelas');
         setP('tampil_mode', b.mode);
       }
+      if (b.periode !== undefined) {
+        // Periode yang dipilih: tahun awal x 2 + semester (0 = Ganjil, 1 = Genap).
+        if (!Number.isInteger(b.periode) || b.periode < 4000 || b.periode > 4201) bad('Periode tidak valid');
+        setP('tampil_periode', b.periode);
+      }
       if (b.wbatas !== undefined) {
         const w = b.wbatas, o = { ...prefTersimpan().wbatas };
         if (!w || typeof w !== 'object' || Array.isArray(w)) bad('Batas ketidakhadiran tidak valid');
@@ -690,7 +696,7 @@ function start(opts = {}) {
     const st = getState(legacy.store);
     const hasil = s.tx(() => {
       const r = importState(s, st);
-      for (const k of ['tampil_logo', 'tampil_sekolah', 'tampil_guru', 'tampil_tema', 'tampil_pal', 'tampil_mode', 'tampil_wbatas']) {
+      for (const k of ['tampil_logo', 'tampil_sekolah', 'tampil_guru', 'tampil_tema', 'tampil_pal', 'tampil_mode', 'tampil_wbatas', 'tampil_periode']) {
         const v = denganToko(legacy.store, () => getP(k)); if (v) setP(k, v);
       }
       return r;

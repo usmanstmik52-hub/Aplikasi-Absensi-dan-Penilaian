@@ -73,6 +73,7 @@ class SyncAkun {
       const j = e instanceof GoogleError ? e.jenis : e && e.jenis ? e.jenis : 'galat';
       this.info.status = { offline: 'offline', masuk: 'masuk', versi: 'versi', penuh: 'penuh', sibuk: 'offline', izin: 'masuk' }[j] || 'galat';
       this.info.pesan = e && e.message || 'Sinkronisasi gagal';
+      this.kotor = true; // belum terkirim: dicoba lagi, termasuk saat aplikasi ditutup
       if (this.info.status === 'galat') this.log && this.log(e);
     }
   }
